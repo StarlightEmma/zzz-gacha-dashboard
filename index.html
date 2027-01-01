@@ -4879,53 +4879,100 @@ const iconesPersonagens = {
       });
     }
 
-    function validarSenhaViaApi(senha) {
-      return new Promise((resolve, reject) => {
-        const requestId = "zzz_" + Date.now() + "_" + (++zzzJsonpCounter);
-        const iframe = document.createElement("iframe");
-        iframe.name = "zzzPasswordFrame_" + requestId;
-        iframe.style.display = "none";
-        iframe.setAttribute("aria-hidden", "true");
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = ZZZ_APPS_SCRIPT_URL;
-        form.target = iframe.name;
-        form.style.display = "none";
-        const campos = { action: "validatePassword", senha: senha, requestId: requestId };
-        Object.keys(campos).forEach(nome => {
-          const campo = document.createElement("input");
-          campo.type = "hidden";
-          campo.name = nome;
-          campo.value = campos[nome];
-          form.appendChild(campo);
-        });
-        let concluido = false;
-        const limpar = () => {
-          window.removeEventListener("message", receberMensagem);
-          clearTimeout(temporizador);
-          form.remove();
-          iframe.remove();
-        };
-        const finalizar = (erro, resultado) => {
-          if (concluido) return;
-          concluido = true;
-          limpar();
-          if (erro) reject(erro); else resolve(resultado);
-        };
-        const receberMensagem = evento => {
-          if (evento.source !== iframe.contentWindow) return;
-          const mensagem = evento.data;
-          if (!mensagem || mensagem.type !== "ZZZ_EASTER_EGG_RESULT" || mensagem.requestId !== requestId) return;
-          if (mensagem.error) finalizar(new Error(mensagem.error));
-          else finalizar(null, mensagem.result);
-        };
-        window.addEventListener("message", receberMensagem);
-        const temporizador = setTimeout(() => finalizar(new Error("A validação da senha demorou demais. Tente novamente.")), 20000);
-        document.body.appendChild(iframe);
-        document.body.appendChild(form);
-        form.submit();
-      });
+    
+function validarSenhaViaApi(senha) {
+  return new Promise((resolve, reject) => {
+    const valoresAleatorios = new Uint32Array(4);
+
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(valoresAleatorios);
+    } else {
+      for (let i = 0; i < valoresAleatorios.length; i++) {
+        valoresAleatorios[i] = Math.floor(Math.random() * 4294967296);
+      }
     }
+
+    const nonce = Array.from(valoresAleatorios)
+      .map(valor => valor.toString(36))
+      .join("_");
+
+    const requestId = "zzz_" + Date.now() + "_" + nonce;
+
+    const iframe = document.createElement("iframe");
+    iframe.name = "zzzPasswordFrame_" + requestId;
+    iframe.style.display = "none";
+    iframe.setAttribute("aria-hidden", "true");
+
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = ZZZ_APPS_SCRIPT_URL;
+    form.target = iframe.name;
+    form.style.display = "none";
+
+    const campos = {
+      action: "validatePassword",
+      senha: senha,
+      requestId: requestId
+    };
+
+    Object.keys(campos).forEach(nome => {
+      const campo = document.createElement("input");
+      campo.type = "hidden";
+      campo.name = nome;
+      campo.value = campos[nome];
+      form.appendChild(campo);
+    });
+
+    let concluido = false;
+
+    const limpar = () => {
+      window.removeEventListener("message", receberMensagem);
+      clearTimeout(temporizador);
+      form.remove();
+      iframe.remove();
+    };
+
+    const finalizar = (erro, resultado) => {
+      if (concluido) return;
+      concluido = true;
+      limpar();
+
+      if (erro) reject(erro);
+      else resolve(resultado);
+    };
+
+    const receberMensagem = evento => {
+      const mensagem = evento.data;
+
+      if (
+        !mensagem ||
+        mensagem.type !== "ZZZ_EASTER_EGG_RESULT" ||
+        mensagem.requestId !== requestId
+      ) {
+        return;
+      }
+
+      if (mensagem.error) {
+        finalizar(new Error(mensagem.error));
+      } else {
+        finalizar(null, mensagem.result);
+      }
+    };
+
+    window.addEventListener("message", receberMensagem);
+
+    const temporizador = setTimeout(() => {
+      finalizar(
+        new Error("A validação da senha demorou demais. Tente novamente.")
+      );
+    }, 20000);
+
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
+    form.submit();
+  });
+}
+
 
     function recarregarDashboard() {
       carregarPainel();
