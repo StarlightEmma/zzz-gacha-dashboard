@@ -6041,55 +6041,107 @@ function validarSenhaViaApi(senha) {
       sparkle.start(t + .09); sparkle.stop(t + .5);
     }
 
-    function verificarSenhaSunbringer() {
-      const input = document.getElementById("sunbringerPasswordInput");
-      const erro = document.getElementById("sunbringerPasswordError");
+    
+function verificarSenhaSunbringer() {
+  const input = document.getElementById("sunbringerPasswordInput");
+  const erro = document.getElementById("sunbringerPasswordError");
 
-      if (!input || !erro) return;
+  if (!input || !erro) return;
 
-      const senhaDigitada = input.value;
-      prepararSomDesbloqueioGaleria();
-      input.disabled = true;
-      validarSenhaViaApi(senhaDigitada)
-        .then(resultado => {
-          input.disabled = false;
-          const valida = resultado;
-          if (resultado && resultado.valid === true) {
-            fecharSenhaSunbringer();
-            galeriaPrivadaDesbloqueada = true;
-            imagensGaleriaPrivada = Array.isArray(resultado.images) ? resultado.images : [];
-            const galeria = document.getElementById("galleryConteudo");
-            const abaPrivada = document.getElementById("privateGalleryTab");
-            if (abaPrivada) {
-              const icone = abaPrivada.querySelector(".private-lock-icon");
-              const legenda = abaPrivada.querySelector(".gallery-switch-copy small");
-              if (icone) icone.textContent = "🔓";
-              if (legenda) legenda.textContent = "Personal collection";
-              abaPrivada.setAttribute("aria-label", "Private collection");
-              abaPrivada.classList.add("unlocked");
-              abaPrivada.removeAttribute("aria-disabled");
-            }
-            if (galleryUnlockSoundEnabled) tocarSomDesbloqueioGaleria();
-            configurarDesempenhoParticulasGaleria();
-            selecionarAbaGaleria("private");
-            if (galeria && galeria.style.display !== "none") atualizarGaleriaPublica();
+  const senhaDigitada = input.value;
+
+  prepararSomDesbloqueioGaleria();
+  input.disabled = true;
+  erro.textContent = "";
+
+  validarSenhaViaApi(senhaDigitada)
+    .then(resultado => {
+      input.disabled = false;
+
+      if (resultado && resultado.locked === true) {
+        const segundos = Math.max(
+          1,
+          Number(resultado.remainingSeconds) || 60
+        );
+
+        input.disabled = true;
+        erro.textContent = `Too many incorrect attempts. Try again in ${segundos}s.`;
+
+        let restante = segundos;
+
+        const intervalo = setInterval(() => {
+          restante--;
+
+          if (restante <= 0) {
+            clearInterval(intervalo);
+            input.disabled = false;
+            erro.textContent = "You can try again now.";
+            input.focus();
             return;
           }
-          erro.textContent = "Incorrect password.";
-          if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
-          input.value = "";
-          input.focus();
-          input.animate([
-            { transform: "translateX(0)" }, { transform: "translateX(-5px)" },
-            { transform: "translateX(5px)" }, { transform: "translateX(-3px)" },
-            { transform: "translateX(0)" }
-          ], { duration: 250 });
-        })
-        .catch(() => {
-          input.disabled = false;
-          erro.textContent = "Unable to validate password. Please try again.";
-        });
-    }
+
+          erro.textContent =
+            `Too many incorrect attempts. Try again in ${restante}s.`;
+        }, 1000);
+
+        if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
+        return;
+      }
+
+      if (resultado && resultado.valid === true) {
+        fecharSenhaSunbringer();
+        galeriaPrivadaDesbloqueada = true;
+        imagensGaleriaPrivada = Array.isArray(resultado.images)
+          ? resultado.images
+          : [];
+
+        const galeria = document.getElementById("galleryConteudo");
+        const abaPrivada = document.getElementById("privateGalleryTab");
+
+        if (abaPrivada) {
+          const icone = abaPrivada.querySelector(".private-lock-icon");
+          const legenda = abaPrivada.querySelector(".gallery-switch-copy small");
+
+          if (icone) icone.textContent = "🔓";
+          if (legenda) legenda.textContent = "Personal collection";
+
+          abaPrivada.setAttribute("aria-label", "Private collection");
+          abaPrivada.classList.add("unlocked");
+          abaPrivada.removeAttribute("aria-disabled");
+        }
+
+        if (galleryUnlockSoundEnabled) tocarSomDesbloqueioGaleria();
+
+        configurarDesempenhoParticulasGaleria();
+        selecionarAbaGaleria("private");
+
+        if (galeria && galeria.style.display !== "none") {
+          atualizarGaleriaPublica();
+        }
+
+        return;
+      }
+
+      erro.textContent = "Incorrect password.";
+
+      if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
+
+      input.value = "";
+      input.focus();
+
+      input.animate([
+        { transform: "translateX(0)" },
+        { transform: "translateX(-5px)" },
+        { transform: "translateX(5px)" },
+        { transform: "translateX(-3px)" },
+        { transform: "translateX(0)" }
+      ], { duration: 250 });
+    })
+    .catch(() => {
+      input.disabled = false;
+      erro.textContent = "Unable to validate password. Please try again.";
+    });
+}
 
     /*
       Abre uma ou várias imagens no visualizador.
