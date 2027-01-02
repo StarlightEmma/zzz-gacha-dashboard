@@ -5474,6 +5474,337 @@ const iconesPersonagens = {
     }
 
 
+    let html2CanvasCarregamento = null;
+    function carregarHtml2Canvas() {
+      if (typeof window.html2canvas === "function") return Promise.resolve(window.html2canvas);
+      if (html2CanvasCarregamento) return html2CanvasCarregamento;
+
+      const fontes = [
+        "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+        "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+        "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"
+      ];
+
+      html2CanvasCarregamento = new Promise((resolve, reject) => {
+        let indice = 0;
+        const tentar = () => {
+          if (typeof window.html2canvas === "function") return resolve(window.html2canvas);
+          if (indice >= fontes.length) {
+            reject(new Error("A biblioteca de captura não pôde ser carregada. A hospedagem pode estar bloqueando scripts externos."));
+            return;
+          }
+
+          const script = document.createElement("script");
+          let finalizado = false;
+          const concluir = (sucesso) => {
+            if (finalizado) return;
+            finalizado = true;
+            window.clearTimeout(temporizador);
+            if (sucesso && typeof window.html2canvas === "function") resolve(window.html2canvas);
+            else {
+              script.remove();
+              tentar();
+            }
+          };
+          const temporizador = window.setTimeout(() => concluir(false), 2500);
+          script.src = fontes[indice++];
+          script.async = true;
+          script.onload = () => concluir(typeof window.html2canvas === "function");
+          script.onerror = () => concluir(false);
+          document.head.appendChild(script);
+        };
+        tentar();
+      }).catch(erro => {
+        html2CanvasCarregamento = null;
+        throw erro;
+      });
+      return html2CanvasCarregamento;
+    }
+
+
+
+    function gerarSvgCardParaDownload(elemento) {
+      const clone = elemento.cloneNode(true);
+      clone.querySelectorAll(".account-card-download").forEach(no => no.remove());
+      const originais = [elemento, ...elemento.querySelectorAll("*")];
+      const clones = [clone, ...clone.querySelectorAll("*")];
+      originais.forEach((original, indice) => {
+        const copia = clones[indice];
+        if (!copia) return;
+        const estilo = getComputedStyle(original);
+        let css = "";
+        for (let i = 0; i < estilo.length; i++) {
+          const propriedade = estilo[i];
+          css += `${propriedade}:${estilo.getPropertyValue(propriedade)};`;
+        }
+        copia.setAttribute("style", css);
+        if (original instanceof HTMLImageElement && copia instanceof HTMLImageElement) {
+          copia.setAttribute("src", original.currentSrc || original.src);
+          copia.removeAttribute("srcset");
+        }
+      });
+      const rect = elemento.getBoundingClientRect();
+      const largura = Math.ceil(rect.width);
+      const altura = Math.ceil(rect.height);
+      if (!largura || !altura) throw new Error("O card está sem dimensões válidas.");
+      clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+      clone.style.width = `${largura}px`;
+      clone.style.height = `${altura}px`;
+      const conteudo = new XMLSerializer().serializeToString(clone);
+      const documento = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${largura}" height="${altura}" viewBox="0 0 ${largura} ${altura}"><foreignObject width="100%" height="100%">${conteudo}</foreignObject></svg>`;
+      return new Blob([documento], {type:"image/svg+xml;charset=utf-8"});
+    }
+
+    async function capturarCardComSvgNativo(elemento) {
+      const clone = elemento.cloneNode(true);
+      clone.querySelectorAll(".account-card-download").forEach(no => no.remove());
+
+      const originais = [elemento, ...elemento.querySelectorAll("*")];
+      const clones = [clone, ...clone.querySelectorAll("*")];
+      originais.forEach((original, indice) => {
+        const copia = clones[indice];
+        if (!copia) return;
+        const estilo = getComputedStyle(original);
+        let css = "";
+        for (let i = 0; i < estilo.length; i++) {
+          const propriedade = estilo[i];
+          css += `${propriedade}:${estilo.getPropertyValue(propriedade)};`;
+        }
+        copia.setAttribute("style", css);
+        if (original instanceof HTMLImageElement && copia instanceof HTMLImageElement) {
+          copia.src = original.currentSrc || original.src;
+          copia.removeAttribute("srcset");
+        }
+      });
+
+      const largura = Math.ceil(elemento.getBoundingClientRect().width);
+      const altura = Math.ceil(elemento.getBoundingClientRect().height);
+      if (!largura || !altura) throw new Error("Dimensões do card inválidas.");
+
+      clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+      clone.style.width = `${largura}px`;
+      clone.style.height = `${altura}px`;
+      clone.style.margin = "0";
+      const markup = new XMLSerializer().serializeToString(clone);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${largura * 2}" height="${altura * 2}" viewBox="0 0 ${largura} ${altura}"><foreignObject x="0" y="0" width="${largura}" height="${altura}">${markup}</foreignObject></svg>`;
+      const blobSvg = new Blob([svg], {type:"image/svg+xml;charset=utf-8"});
+      const urlSvg = URL.createObjectURL(blobSvg);
+      try {
+        const imagem = new Image();
+        imagem.decoding = "async";
+        await new Promise((resolve, reject) => {
+          imagem.onload = resolve;
+          imagem.onerror = () => reject(new Error("O navegador não conseguiu renderizar a captura SVG."));
+          imagem.src = urlSvg;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = largura * 2;
+        canvas.height = altura * 2;
+        const contexto = canvas.getContext("2d");
+        if (!contexto) throw new Error("Canvas indisponível.");
+        contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+        return await new Promise((resolve, reject) => {
+          canvas.toBlob(resultado => resultado ? resolve(resultado) : reject(new Error("Falha ao gerar PNG.")), "image/png");
+        });
+      } finally {
+        URL.revokeObjectURL(urlSvg);
+      }
+    }
+
+    async function baixarCardContaComoImagem() {
+      const heading = document.getElementById("accountHeading");
+      if (!heading || !heading.isConnected || heading.hidden || getComputedStyle(heading).display === "none") {
+        if (typeof mostrarToast === "function") mostrarToast("O card da conta não está visível para exportação.");
+        return;
+      }
+
+      const botao = heading.querySelector(".account-card-download");
+      const estavaDesabilitado = botao ? botao.disabled : false;
+      if (botao) {
+        botao.disabled = true;
+        botao.setAttribute("aria-busy", "true");
+        botao.title = "Preparando imagem...";
+      }
+      if (typeof mostrarToast === "function") mostrarToast("Preparando o PNG do card...");
+
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+        // Aguarda as artes já presentes no próprio card antes de capturar seu layout real.
+        const imagens = Array.from(heading.querySelectorAll("img"));
+        await Promise.all(imagens.map(async imagem => {
+          if (imagem.complete) return;
+          if (typeof imagem.decode === "function") {
+            try { await imagem.decode(); return; } catch (_) {}
+          }
+          await new Promise(resolve => {
+            imagem.addEventListener("load", resolve, { once:true });
+            imagem.addEventListener("error", resolve, { once:true });
+          });
+        }));
+
+        let blob;
+        let extensao = "png";
+        try {
+          const capturarElemento = await carregarHtml2Canvas();
+          const canvas = await capturarElemento(heading, {
+            scale:2,
+            useCORS:true,
+            allowTaint:false,
+            backgroundColor:null,
+            logging:false,
+            imageTimeout:20000,
+            ignoreElements: elemento => elemento.classList?.contains("account-card-download"),
+            scrollX:0,
+            scrollY:0
+          });
+          blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(resultado => resultado ? resolve(resultado) : reject(new Error("Falha ao gerar PNG.")), "image/png");
+          });
+        } catch (erroBiblioteca) {
+          console.warn("Captura PNG principal falhou; tentando alternativa nativa.", erroBiblioteca);
+          try {
+            blob = await capturarCardComSvgNativo(heading);
+          } catch (erroPngNativo) {
+            console.error("As duas tentativas de gerar PNG falharam.", erroPngNativo);
+            throw new Error("Não foi possível gerar o PNG deste card. Nenhum arquivo SVG será baixado como alternativa.");
+          }
+        }
+
+        // Nunca entregar SVG com extensão PNG (ou trocar silenciosamente o formato solicitado).
+        if (!blob || blob.type !== "image/png") {
+          throw new Error("A captura não resultou em um arquivo PNG válido. Tente novamente.");
+        }
+
+        const nomeArquivo = contaAtual === "secondary"
+          ? "zzz-conta-secundaria-card.png"
+          : "zzz-conta-principal-card.png";
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = nomeArquivo;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch (erro) {
+        console.error("Falha ao exportar o card da conta:", erro);
+        if (typeof mostrarToast === "function") mostrarToast("Download não concluído: " + (erro && erro.message ? erro.message : "erro desconhecido"));
+      } finally {
+        if (botao) {
+          botao.disabled = estavaDesabilitado;
+          botao.removeAttribute("aria-busy");
+          botao.title = "Baixar este card como imagem";
+        }
+      }
+    }
+
+    window.baixarCardContaComoImagem = baixarCardContaComoImagem;
+
+    function animarEntradaDashboard(...elementos) {
+      // As trocas internas ficam instantâneas para evitar sensação de travamento.
+      elementos.forEach(elemento => elemento?.classList.remove("v34-transition-in"));
+    }
+
+    function renderizarContaAtual() {
+      const perfil = dadosDashboardAtual?.[contaAtual]?.perfil || {};
+      const heading = document.getElementById("accountHeading");
+      const chars = document.getElementById("conteudo");
+      const engines = document.getElementById("wEngineConteudo");
+      const gallery = document.getElementById("galleryConteudo");
+      const isGallery = paginaDashboardAtual === "gallery";
+      if (heading) {
+        heading.style.display = isGallery ? "none" : "flex";
+        const uid = String(perfil.uid || "").trim();
+        const secundaria = contaAtual === "secondary";
+        heading.classList.toggle("secondary-account", secundaria);
+        const nomePerfil = String(perfil.nome || rotuloConta(contaAtual)).replace(/^nome\s*[:：]\s*/i, "");
+        const dadosContaResumo = dadosDashboardAtual?.[contaAtual] || {};
+        const resumo = dadosContaResumo.resumo || {
+          signalSearches: Number(dadosContaResumo.personagens?.estatisticas?.pullsGastos || 0) + Number(dadosContaResumo.wEngines?.estatisticas?.pullsGastos || 0),
+          sRankSignals: Number(dadosContaResumo.personagens?.estatisticas?.sRanksObtidos || 0) + Number(dadosContaResumo.wEngines?.estatisticas?.sRanksObtidos || 0)
+        };
+        const totalBuscas = Number(resumo.signalSearches || 0);
+        const totalSRanks = Number(resumo.sRankSignals || 0);
+        // Artes horizontais transparentes de Mindscape Cinema (não são retratos/ícones).
+        const bannerPersonagem = secundaria
+          ? "https://i.gachabase.net/EYVHy--X6tXK71YawLKQo-zxDiXYZbsJ0C9aU_WUlZI/q%3A50/f%3Awebp/plain/zzz/assets/ecf603da67aed7a56539021c77e55096.png"
+          : "https://i.gachabase.net/elLnbR2CxVCBpURon2jWwD_Pk5kRCBObrvCBy2vRvmI/q%3A50/f%3Awebp/plain/zzz/assets/1099fc19feb46dedd01d953c87dd13f3.png";
+        heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><button class="account-card-download" type="button" onclick="baixarCardContaComoImagem()" title="Baixar este card como imagem" aria-label="Baixar card da conta como imagem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></button><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div>`;
+      }
+      chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
+      engines.style.display = !isGallery && paginaDashboardAtual === "engines" ? "" : "none";
+      gallery.style.display = isGallery ? "" : "none";
+      if (isGallery && !gallery.dataset.ready) {
+        gallery.innerHTML = criarGaleriaPublica();
+        gallery.dataset.ready = "1";
+        atualizarGaleriaPublica();
+        renderizarGradeGaleria();
+      }
+      if (!isGallery) {
+        const conta = dadosDashboardAtual?.[contaAtual];
+        if (conta) {
+          renderizarPainel(conta.personagens);
+          renderizarWEngines(conta.wEngines);
+        }
+      }
+      animarEntradaDashboard(heading, isGallery ? gallery : (paginaDashboardAtual === "engines" ? engines : chars));
+    }
+
+    /* ESTADO DOS VISUALIZADORES */
+
+    let modoVisualizacaoGaleria = "masonry";
+
+    let imagensOverlayAtuais = [];
+    let indiceOverlayAtual = 0;
+    let indiceGaleriaPublicaAtual = 0;
+
+    /* FUNÇÕES AUXILIARES */
+
+    function normalizarNome(nome) {
+      return String(nome || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function obterChavePersonagem(nome) {
+      const chave = normalizarNome(nome);
+      return aliasesPersonagens[chave] || chave;
+    }
+
+    function obterIniciais(nome) {
+      const partes = String(nome || "").trim().split(/\s+/).filter(Boolean);
+
+      if (!partes.length) return "?";
+      if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
+
+      return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+    }
+
+    function escaparHTML(valor) {
+      const caracteres = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      };
+
+      return String(valor ?? "").replace(/[&<>"']/g, caractere => caracteres[caractere]);
+    }
+
+    function formatarNumero(valor, casas = 0) {
+      return Number(valor || 0).toLocaleString("pt-BR", {
+        minimumFractionDigits: casas,
+        maximumFractionDigits: casas
+      });
+    }
+
     function criarFallback(iniciais, visivel = false) {
       return `
         <span class="bar-fallback" ${visivel ? 'style="display:flex"' : ""}>
@@ -6783,8 +7114,9 @@ function validarSenhaViaApi(senha) {
       if (agora - ultimoCliqueSonoro < 65) return;
       ultimoCliqueSonoro = agora;
       tocarNotasSuaves([
-        {freq:520,endFreq:455,type:"sine",volume:.012,filter:1250}
-      ],.065,.012);
+        {freq:659.25,endFreq:622.25,type:"sine",volume:.022},
+        {freq:783.99,delay:.025,endFreq:739.99,type:"sine",volume:.014}
+      ],.105,.022);
     }
 
     document.addEventListener("click", event => {
@@ -7088,36 +7420,3 @@ function verificarSenhaSunbringer() {
   </script>
 </body>
 </html>
-
-
-<style id="v41-consistent-page-motion">
-  /* Movimento discreto e consistente ao trocar abas, contas e conteúdos. */
-  @keyframes v41-page-arrive {
-    from { opacity: .86; transform: translateY(5px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-  #accountHeading, #conteudo, #wEngineConteudo, #galleryConteudo,
-  .performance-chart-view, .performance-grid-view:not([hidden]),
-  .sunbringer-gallery {
-    animation: v41-page-arrive .26s cubic-bezier(.2,.7,.25,1) both;
-  }
-  .dashboard-tabs .dashboard-tab, #accountSubNavigation .dashboard-tab,
-  .performance-view-toggle, .uid-copy-button, .refresh-button,
-  .navigation-preview-button {
-    transition: background-color .16s ease, border-color .16s ease,
-      color .16s ease, transform .16s ease, box-shadow .16s ease;
-  }
-  .dashboard-tabs .dashboard-tab:active, #accountSubNavigation .dashboard-tab:active,
-  .performance-view-toggle:active, .uid-copy-button:active,
-  .refresh-button:active, .navigation-preview-button:active {
-    transform: scale(.98);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #accountHeading, #conteudo, #wEngineConteudo, #galleryConteudo,
-    .performance-chart-view, .performance-grid-view:not([hidden]),
-    .sunbringer-gallery { animation: none !important; }
-    .dashboard-tabs .dashboard-tab, #accountSubNavigation .dashboard-tab,
-    .performance-view-toggle, .uid-copy-button, .refresh-button,
-    .navigation-preview-button { transition: none !important; }
-  }
-</style>
