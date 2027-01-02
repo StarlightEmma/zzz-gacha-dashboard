@@ -1722,6 +1722,22 @@
     .account-heading::before { content:""; position:absolute; z-index:-1; width:260px; height:260px; right:8%; top:-155px; border-radius:50%; border:1px solid #e9a5c225; box-shadow:0 0 0 24px #e9a5c008,0 0 0 50px #e9a5c006; }
     .account-heading::after { content:""; position:absolute; z-index:-1; right:0; bottom:0; width:46%; height:100%; background:linear-gradient(90deg,transparent,#e9a5c20a); pointer-events:none; }
     .account-heading-main { min-width:0; }
+    .account-heading-stats {
+      position:relative; z-index:1; display:flex; align-items:stretch; gap:10px;
+      margin-left:auto; flex:0 0 auto;
+    }
+    .account-heading-stat {
+      min-width:132px; padding:10px 13px; border:1px solid #ffffff18;
+      border-radius:9px; background:#10111455; backdrop-filter:blur(5px);
+    }
+    .account-heading-stat-label {
+      color:var(--muted); font:9px/1.35 monospace; letter-spacing:1px;
+      text-transform:uppercase;
+    }
+    .account-heading-stat-value {
+      margin-top:6px; color:var(--text); font:700 23px/1 monospace;
+      font-variant-numeric:tabular-nums;
+    }
     .account-heading-label { display:flex; align-items:center; gap:9px; color:var(--pink); font:10px monospace; letter-spacing:1.8px; text-transform:uppercase; }
     .account-heading-label::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--pink); box-shadow:0 0 10px #e9a5c2; }
     .account-heading-name { margin-top:8px; font-size:clamp(19px,2.2vw,25px); font-weight:680; letter-spacing:.2px; overflow-wrap:anywhere; }
@@ -1749,7 +1765,20 @@
       flex-direction:column; align-items:stretch;
     }
     .dashboard-layout.mode-sidebar .dashboard-tab { text-align:left; }
-    .dashboard-layout.mode-top .dashboard-tabs { width:fit-content; max-width:100%; }
+    /* Top: todos os destinos ocupam a mesma altura e largura equilibrada. */
+    .dashboard-layout.mode-top .dashboard-tabs {
+      width:100%; max-width:100%; display:grid;
+      grid-template-columns:repeat(5,minmax(0,1fr));
+      align-items:stretch;
+    }
+    .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab {
+      display:flex; align-items:center; justify-content:center;
+      min-height:42px; height:100%; min-width:0; text-align:center;
+      white-space:normal; line-height:1.35;
+    }
+    @media (max-width:700px) {
+      .dashboard-layout.mode-top .dashboard-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
     .dashboard-layout.mode-split .dashboard-tabs { margin:0 0 16px; }
     .dashboard-layout.mode-split .account-subtabs { margin-top:-5px; }
     /* Secondary Account: accent frio apenas na navegação, mantendo os cards rosa. */
@@ -1777,6 +1806,8 @@
       .dashboard-layout.mode-sidebar .dashboard-tabs { position:static; flex-direction:row; overflow-x:auto; }
       .dashboard-layout.mode-sidebar .dashboard-tab { text-align:center; white-space:nowrap; }
       .account-heading { align-items:flex-start; flex-direction:column; }
+      .account-heading-stats { width:100%; margin:2px 0 0; }
+      .account-heading-stat { flex:1 1 0; min-width:0; }
       .account-heading-art { left:58%; top:-18%; width:220px; height:175%; opacity:.48; }
     }
 
@@ -4404,6 +4435,39 @@ const iconesPersonagens = {
     let modoNavegacaoAtual = 3;
     let galleryUnlockSoundEnabled = true;
     let galleryAudioContext = null;
+    let interfaceAudioContext = null;
+
+    function tocarSomCliqueInterface() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!interfaceAudioContext || interfaceAudioContext.state === "closed") {
+          interfaceAudioContext = new AudioCtx();
+        }
+        const ctx = interfaceAudioContext;
+        if (ctx.state === "suspended") ctx.resume();
+        const agora = ctx.currentTime;
+        const oscilador = ctx.createOscillator();
+        const volume = ctx.createGain();
+        oscilador.type = "sine";
+        oscilador.frequency.setValueAtTime(640, agora);
+        oscilador.frequency.exponentialRampToValueAtTime(430, agora + 0.045);
+        volume.gain.setValueAtTime(0.0001, agora);
+        volume.gain.exponentialRampToValueAtTime(0.035, agora + 0.006);
+        volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.065);
+        oscilador.connect(volume);
+        volume.connect(ctx.destination);
+        oscilador.start(agora);
+        oscilador.stop(agora + 0.07);
+      } catch (erro) {
+        // O som é decorativo: uma falha de áudio não deve afetar a interface.
+      }
+    }
+
+    document.addEventListener("click", event => {
+      if (event.target.closest("button, [role='button']")) tocarSomCliqueInterface();
+    }, true);
+
     let galleryZoomScale = 1;
     let galleryZoomX = 0;
     let galleryZoomY = 0;
@@ -4550,7 +4614,14 @@ const iconesPersonagens = {
         const secundaria = contaAtual === "secondary";
         heading.classList.toggle("secondary-account", secundaria);
         const nomePerfil = String(perfil.nome || rotuloConta(contaAtual)).replace(/^nome\s*[:：]\s*/i, "");
-        heading.innerHTML = `<div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
+        const dadosContaResumo = dadosDashboardAtual?.[contaAtual] || {};
+        const resumo = dadosContaResumo.resumo || {
+          signalSearches: Number(dadosContaResumo.personagens?.estatisticas?.pullsGastos || 0) + Number(dadosContaResumo.wEngines?.estatisticas?.pullsGastos || 0),
+          sRankSignals: Number(dadosContaResumo.personagens?.estatisticas?.sRanksObtidos || 0) + Number(dadosContaResumo.wEngines?.estatisticas?.sRanksObtidos || 0)
+        };
+        const totalBuscas = Number(resumo.signalSearches || 0);
+        const totalSRanks = Number(resumo.sRankSignals || 0);
+        heading.innerHTML = `<div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div></div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
       engines.style.display = !isGallery && paginaDashboardAtual === "engines" ? "" : "none";
