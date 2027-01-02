@@ -49,19 +49,10 @@
     .dashboard { max-width: 1450px; margin: auto; }
 
     .music-player { position:relative; display:inline-flex; align-items:center; gap:7px; }
-    .music-player summary {
-      list-style:none; display:inline-flex; align-items:center; gap:7px; cursor:pointer;
-      padding:8px 11px; border:1px solid var(--theme-border, var(--border));
-      border-radius:10px; color:var(--theme-accent, var(--pink)); background:var(--theme-soft, #ffffff08);
-      font-size:11px; white-space:nowrap; user-select:none;
-    }
+    .music-player summary { list-style:none; display:inline-flex; align-items:center; gap:7px; cursor:pointer; padding:8px 11px; border:1px solid var(--theme-border, var(--border)); border-radius:10px; color:var(--theme-accent, var(--pink)); background:var(--theme-soft, #ffffff08); font-size:11px; white-space:nowrap; user-select:none; }
     .music-player summary::-webkit-details-marker { display:none; }
     .music-player[open] summary { border-color:var(--theme-accent, var(--pink)); }
-    .music-player-popover {
-      position:absolute; z-index:30; top:calc(100% + 9px); right:0; width:min(300px, calc(100vw - 34px));
-      padding:13px; border:1px solid var(--theme-border, var(--border)); border-radius:12px;
-      background:var(--panel); box-shadow:0 14px 36px #0008; display:grid; gap:10px;
-    }
+    .music-player-popover { position:absolute; z-index:30; top:calc(100% + 9px); right:0; width:min(300px, calc(100vw - 34px)); padding:13px; border:1px solid var(--theme-border, var(--border)); border-radius:12px; background:var(--panel); box-shadow:0 14px 36px #0008; display:grid; gap:10px; }
     .music-player-label { color:var(--muted); font-size:10px; font-family:monospace; letter-spacing:.7px; }
     .music-player-file { width:100%; color:var(--muted); font-size:11px; }
     .music-player-controls { display:flex; align-items:center; gap:8px; }
@@ -69,7 +60,6 @@
     .music-player-button:disabled { opacity:.45; cursor:not-allowed; }
     .music-player-volume { width:100%; accent-color:var(--theme-accent, var(--pink)); }
     .music-player-now { color:var(--text); font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-
 
     .topbar {
       display: flex;
@@ -822,35 +812,16 @@
       transition: color .18s ease, border-color .18s ease, background .18s ease;
       white-space: nowrap;
     }
-    .performance-header-actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .performance-view-toolbar {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--panel2);
-      flex-shrink: 0;
-    }
-    .performance-view-toggle.is-active {
-      color: var(--theme-accent, var(--pink));
-      border-color: var(--theme-border, var(--border));
-      background: var(--theme-soft, #ffffff0b);
-    }
     .performance-view-toggle:hover,
     .performance-view-toggle:focus-visible {
       color: var(--text);
-      border-color: var(--pink);
-      background: #ffffff0b;
+      border-color: var(--theme-accent, var(--pink));
+      background: var(--theme-soft, #ffffff0b);
       outline: none;
     }
+    .performance-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+    .performance-view-toolbar { display:inline-flex; align-items:center; gap:5px; padding:3px; border:1px solid var(--border); border-radius:10px; background:var(--panel2); flex-shrink:0; }
+    .performance-view-toggle.is-active { color:var(--theme-accent, var(--pink)); border-color:var(--theme-border, var(--border)); background:var(--theme-soft, #ffffff0b); }
     .performance-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
@@ -5868,4 +5839,601 @@ function validarSenhaViaApi(senha) {
         <div class="performance-chart-view">
           <div class="chart" style="grid-template-columns:repeat(${registros.length}, minmax(0, 1fr))">${barras}</div>
         </div>
-        <div class="perf
+        <div class="performance-grid-view" hidden>
+          <div class="performance-grid">${grade}</div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>Vitória 50/50</div>
+          <div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>Garantido</div>
+        </div>
+        <div class="chart-hint">Clique em um personagem para localizar seu registro no histórico. Média pessoal: ${formatarNumero(mediaPulls, 1)} pulls.</div>
+      `;
+    }
+
+    function alternarVisualizacaoPerformance(botao) {
+      const painel = botao.closest(".chart-panel");
+      if (!painel) return;
+      const grafico = painel.querySelector(".performance-chart-view");
+      const grade = painel.querySelector(".performance-grid-view");
+      if (!grafico || !grade) return;
+      const mostrarGrade = botao.dataset.view === "grid";
+      grafico.hidden = mostrarGrade;
+      grade.hidden = !mostrarGrade;
+      painel.querySelectorAll(".performance-view-toggle").forEach((controle) => {
+        const ativo = controle.dataset.view === botao.dataset.view;
+        controle.classList.toggle("is-active", ativo);
+        controle.setAttribute("aria-pressed", String(ativo));
+      });
+    }
+
+    /* TABELA DO HISTÓRICO */
+
+    function criarTabela(registros) {
+      if (!registros.length) {
+        return '<div class="empty">Nenhum registro encontrado.</div>';
+      }
+
+      const linhas = registros.map(item => {
+        const resultado = resultados[item.resultado] || {
+          nome: item.resultado || "Desconhecido",
+          classe: "",
+          cor: "var(--muted)"
+        };
+
+        const totalLimitado =
+          item.resultado === "azul"
+            ? formatarNumero(item.pity)
+            : "";
+
+        return `
+          <tr id="registro-${item.id}" data-result="${item.resultado}">
+            <td>
+              <span class="history-character">
+                ${criarIconePersonagem(item.nome, "history")}
+                <span class="history-character-name">${escaparHTML(item.nome)}</span>
+              </span>
+            </td>
+
+            <td>
+              <span class="result ${resultado.classe}">
+                <span class="result-dot" style="background:${resultado.cor}"></span>
+                ${escaparHTML(resultado.nome)}
+              </span>
+            </td>
+
+            <td>${formatarNumero(item.pulls)}</td>
+            <td>${totalLimitado}</td>
+            <td>${criarComparacao(item.diferencaMedia, item.comparacao)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Personagem</th>
+                <th>Resultado</th>
+                <th>Pulls neste pity</th>
+                <th><strong>Custo total</strong> (garantido)</th>
+                <th>Comparação com a média</th>
+              </tr>
+            </thead>
+            <tbody>${linhas}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* FILTROS E SELEÇÃO */
+
+    function obterRegistrosFiltrados() {
+      if (!dadosPainelAtual) return [];
+
+      return filtroHistoricoAtual === "todos"
+        ? dadosPainelAtual.historico
+        : dadosPainelAtual.historico.filter(
+            item => item.resultado === filtroHistoricoAtual
+          );
+    }
+
+    function filtrarHistorico(filtro) {
+      if (!dadosPainelAtual) return;
+
+      filtroHistoricoAtual = filtro;
+
+      document.querySelectorAll(".filter-button").forEach(botao => {
+        botao.classList.toggle("active", botao.dataset.filter === filtro);
+      });
+
+      atualizarTabelaHistorico();
+    }
+
+    function atualizarTabelaHistorico() {
+      if (!dadosPainelAtual) return;
+
+      document.getElementById("historyTable").innerHTML =
+        criarTabela(obterRegistrosFiltrados());
+
+      atualizarContagemHistorico();
+    }
+
+    function atualizarContagemHistorico() {
+      if (!dadosPainelAtual) return;
+
+      const total = dadosPainelAtual.historico.length;
+      const filtrados = obterRegistrosFiltrados().length;
+      const elemento = document.getElementById("filterCount");
+
+      if (elemento) {
+        elemento.textContent = `${filtrados} de ${total} registros`;
+      }
+    }
+
+    function selecionarRegistro(id) {
+      if (!dadosPainelAtual) return;
+
+      filtrarHistorico("todos");
+
+      const linha = document.getElementById("registro-" + id);
+      if (!linha) return;
+
+      document.querySelectorAll(".selected-row").forEach(elemento => {
+        elemento.classList.remove("selected-row");
+      });
+
+      linha.classList.add("selected-row");
+      const painelHistorico = document.querySelector(".history-panel");
+      if (painelHistorico) painelHistorico.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => linha.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+    }
+
+    /* SUNBRINGER - GALERIA E EASTER EGG */
+
+    function abrirSenhaSunbringer() {
+      const overlay = document.getElementById("sunbringerPasswordOverlay");
+      const input = document.getElementById("sunbringerPasswordInput");
+      const erro = document.getElementById("sunbringerPasswordError");
+
+      if (!overlay) return;
+
+      if (input) input.value = "";
+      if (erro) erro.textContent = "";
+
+      overlay.classList.add("visible");
+
+      setTimeout(() => {
+        if (input) input.focus();
+      }, 100);
+
+      document.addEventListener("keydown", fecharSunbringerTeclado);
+    }
+
+    function fecharSenhaSunbringer() {
+      const overlay = document.getElementById("sunbringerPasswordOverlay");
+
+      if (overlay) overlay.classList.remove("visible");
+
+      document.removeEventListener("keydown", fecharSunbringerTeclado);
+    }
+
+    function fecharSenhaFora(event) {
+      if (event.target.id === "sunbringerPasswordOverlay") {
+        fecharSenhaSunbringer();
+      }
+    }
+
+    function prepararSomDesbloqueioGaleria() {
+      if (galleryAudioContext) {
+        if (galleryAudioContext.state === "suspended") galleryAudioContext.resume();
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) galleryAudioContext = new AudioCtx();
+    }
+
+    function tocarNotasSuaves(notas, duracao = .22, volumeMax = .075) {
+      try {
+        prepararSomDesbloqueioGaleria();
+        const ctx = galleryAudioContext;
+        if (!ctx || ctx.state === "closed") return;
+        if (ctx.state === "suspended") ctx.resume();
+        const inicio = ctx.currentTime;
+        notas.forEach((nota, indice) => {
+          const osc = ctx.createOscillator();
+          const ganho = ctx.createGain();
+          const filtro = ctx.createBiquadFilter();
+          const quando = inicio + (nota.delay || 0);
+          osc.type = nota.type || "sine";
+          osc.frequency.setValueAtTime(nota.freq, quando);
+          if (nota.endFreq) osc.frequency.exponentialRampToValueAtTime(nota.endFreq, quando + duracao);
+          filtro.type = "lowpass";
+          filtro.frequency.setValueAtTime(nota.filter || 1900, quando);
+          ganho.gain.setValueAtTime(.0001, quando);
+          ganho.gain.exponentialRampToValueAtTime(nota.volume || volumeMax, quando + .018);
+          ganho.gain.exponentialRampToValueAtTime(.0001, quando + duracao);
+          osc.connect(filtro); filtro.connect(ganho); ganho.connect(ctx.destination);
+          osc.start(quando); osc.stop(quando + duracao + .025);
+        });
+      } catch (erro) {
+        // Efeitos sonoros são opcionais e nunca devem interromper a interface.
+      }
+    }
+
+    function tocarSomCadeadoPreso() {
+      if (!galleryUnlockSoundEnabled) return;
+      tocarNotasSuaves([{freq:310,endFreq:245,type:"triangle",volume:.055},{freq:196,endFreq:164,delay:.025,type:"sine",volume:.035}],.19,.05);
+    }
+
+    function tocarSomDesbloqueioGaleria() {
+      if (!galleryUnlockSoundEnabled) return;
+      tocarNotasSuaves([
+        {freq:523.25,delay:0,volume:.055},{freq:659.25,delay:.075,volume:.05},
+        {freq:783.99,delay:.15,volume:.045},{freq:1046.5,delay:.23,volume:.032}
+      ],.34,.05);
+    }
+
+    function tocarSomCliqueInterface() {
+      const agora = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (agora - ultimoCliqueSonoro < 65) return;
+      ultimoCliqueSonoro = agora;
+      tocarNotasSuaves([
+        {freq:659.25,endFreq:622.25,type:"sine",volume:.022},
+        {freq:783.99,delay:.025,endFreq:739.99,type:"sine",volume:.014}
+      ],.105,.022);
+    }
+
+    document.addEventListener("click", event => {
+      const alvo = event.target && event.target.closest && event.target.closest("button, a, [role='button'], .dashboard-tab, .navigation-preview-button");
+      if (alvo && !alvo.closest(".gallery-grid-card") && !alvo.closest(".sunbringer-password-overlay")) tocarSomCliqueInterface();
+    }, true);
+
+    function tocarSomRevelacaoImagem() {
+      tocarNotasSuaves([
+        {freq:587.33,delay:0,volume:.045},{freq:880,delay:.06,volume:.04},
+        {freq:1174.66,delay:.12,volume:.028},{freq:1567.98,delay:.18,volume:.018}
+      ],.48,.04);
+    }
+function verificarSenhaSunbringer() {
+  const input = document.getElementById("sunbringerPasswordInput");
+  const erro = document.getElementById("sunbringerPasswordError");
+
+  if (!input || !erro) return;
+
+  const senhaDigitada = input.value;
+
+  prepararSomDesbloqueioGaleria();
+  input.disabled = true;
+  erro.textContent = "";
+
+  validarSenhaViaApi(senhaDigitada)
+    .then(resultado => {
+      input.disabled = false;
+
+      if (resultado && resultado.locked === true) {
+        const segundos = Math.max(
+          1,
+          Number(resultado.remainingSeconds) || 60
+        );
+
+        input.disabled = true;
+        erro.textContent = `Too many incorrect attempts. Try again in ${segundos}s.`;
+
+        let restante = segundos;
+
+        const intervalo = setInterval(() => {
+          restante--;
+
+          if (restante <= 0) {
+            clearInterval(intervalo);
+            input.disabled = false;
+            erro.textContent = "You can try again now.";
+            input.focus();
+            return;
+          }
+
+          erro.textContent =
+            `Too many incorrect attempts. Try again in ${restante}s.`;
+        }, 1000);
+
+        if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
+        return;
+      }
+
+      if (resultado && resultado.valid === true) {
+        fecharSenhaSunbringer();
+        galeriaPrivadaDesbloqueada = true;
+        imagensGaleriaPrivada = Array.isArray(resultado.images)
+          ? resultado.images
+          : [];
+
+        const galeria = document.getElementById("galleryConteudo");
+        const abaPrivada = document.getElementById("privateGalleryTab");
+
+        if (abaPrivada) {
+          const icone = abaPrivada.querySelector(".private-lock-icon");
+          const legenda = abaPrivada.querySelector(".gallery-switch-copy small");
+
+          if (icone) icone.textContent = "🔓";
+          if (legenda) legenda.textContent = "Personal collection";
+
+          abaPrivada.setAttribute("aria-label", "Private collection");
+          abaPrivada.classList.add("unlocked");
+          abaPrivada.removeAttribute("aria-disabled");
+        }
+
+        if (galleryUnlockSoundEnabled) tocarSomDesbloqueioGaleria();
+
+        configurarDesempenhoParticulasGaleria();
+        selecionarAbaGaleria("private");
+
+        if (galeria && galeria.style.display !== "none") {
+          atualizarGaleriaPublica();
+        }
+
+        return;
+      }
+
+      erro.textContent = "Incorrect password.";
+
+      if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
+
+      input.value = "";
+      input.focus();
+
+      input.animate([
+        { transform: "translateX(0)" },
+        { transform: "translateX(-5px)" },
+        { transform: "translateX(5px)" },
+        { transform: "translateX(-3px)" },
+        { transform: "translateX(0)" }
+      ], { duration: 250 });
+    })
+    .catch(falha => {
+      input.disabled = false;
+      erro.textContent = falha && falha.message
+        ? "Validation error: " + falha.message
+        : "Unable to validate password. Please try again.";
+    });
+}
+
+    /*
+      Abre uma ou várias imagens no visualizador.
+      A galeria pública envia a lista completa para permitir navegar
+      também na visualização ampliada.
+      O easter egg envia somente a imagem bônus da Sunbringer.
+    */
+
+    function abrirOverlayImagens(lista, indice = 0) {
+      const overlay = document.getElementById("sunbringerOverlay");
+
+      if (!overlay || !Array.isArray(lista) || !lista.length) return;
+
+      imagensOverlayAtuais = lista;
+      indiceOverlayAtual = Math.max(0, Math.min(indice, lista.length - 1));
+
+      resetarZoomGaleria();
+      configurarInteracaoZoomGaleria();
+      atualizarImagemOverlay();
+
+      overlay.style.display = "flex";
+      overlay.setAttribute("aria-hidden", "false");
+
+      requestAnimationFrame(() => {
+        overlay.classList.add("visible");
+      });
+
+      document.addEventListener("keydown", fecharSunbringerTeclado);
+    }
+
+    function atualizarImagemOverlay() {
+      const imagem = document.getElementById("sunbringerImage");
+      const erro = document.getElementById("sunbringerImageError");
+      const anterior = document.getElementById("sunbringerPrev");
+      const proxima = document.getElementById("sunbringerNext");
+      const contador = document.getElementById("sunbringerCounter");
+
+      const item = imagensOverlayAtuais[indiceOverlayAtual];
+
+      if (!imagem || !item) return;
+      resetarZoomGaleria();
+
+      imagem.style.display = "block";
+      imagem.alt = "Imagem da galeria";
+      imagem.decoding = "async";
+      imagem.loading = "eager";
+
+      imagem.onerror = function() {
+        this.style.display = "none";
+        if (erro) erro.style.display = "block";
+      };
+
+      if (erro) erro.style.display = "none";
+      if (imagem.src !== item.url) imagem.src = item.url;
+      if (typeof imagem.decode === "function") imagem.decode().catch(() => {});
+
+      const temVarias = imagensOverlayAtuais.length > 1;
+
+      if (anterior) anterior.style.display = temVarias ? "flex" : "none";
+      if (proxima) proxima.style.display = temVarias ? "flex" : "none";
+
+      if (contador) {
+        contador.style.display = temVarias ? "block" : "none";
+        contador.textContent =
+          `${indiceOverlayAtual + 1} / ${imagensOverlayAtuais.length}`;
+      }
+    }
+
+    function navegarImagemSunbringer(direcao) {
+      if (imagensOverlayAtuais.length <= 1) return;
+
+      indiceOverlayAtual += direcao;
+
+      if (indiceOverlayAtual < 0) {
+        indiceOverlayAtual = imagensOverlayAtuais.length - 1;
+      }
+
+      if (indiceOverlayAtual >= imagensOverlayAtuais.length) {
+        indiceOverlayAtual = 0;
+      }
+
+      atualizarImagemOverlay();
+    }
+
+    function fecharSunbringer() {
+      const overlay = document.getElementById("sunbringerOverlay");
+
+      if (!overlay) return;
+
+      overlay.classList.remove("visible");
+      overlay.setAttribute("aria-hidden", "true");
+
+      setTimeout(() => {
+        if (!overlay.classList.contains("visible")) {
+          overlay.style.display = "none";
+        }
+      }, 350);
+
+      document.removeEventListener("keydown", fecharSunbringerTeclado);
+    }
+
+    function fecharSunbringerFora(event) {
+      if (event.target.id === "sunbringerOverlay") {
+        fecharSunbringer();
+      }
+    }
+
+    function fecharSunbringerTeclado(event) {
+      if (event.key === "Escape") {
+        fecharSunbringer();
+        fecharSenhaSunbringer();
+        return;
+      }
+
+      const overlay = document.getElementById("sunbringerOverlay");
+
+      if (!overlay || !overlay.classList.contains("visible")) return;
+
+      if (event.key === "ArrowLeft") {
+        navegarImagemSunbringer(-1);
+      } else if (event.key === "ArrowRight") {
+        navegarImagemSunbringer(1);
+      }
+    }
+
+
+    function aplicarTransformacaoZoom() {
+      const imagem = document.getElementById("sunbringerImage");
+      const nivel = document.getElementById("sunbringerZoomLevel");
+      if (!imagem) return;
+      imagem.style.transform = `translate3d(${galleryZoomX}px, ${galleryZoomY}px, 0) scale(${galleryZoomScale})`;
+      imagem.classList.toggle("zoomed", galleryZoomScale > 1.01);
+      if (nivel) nivel.textContent = `${Math.round(galleryZoomScale * 100)}%`;
+    }
+    function resetarZoomGaleria() { galleryZoomScale = 1; galleryZoomX = 0; galleryZoomY = 0; aplicarTransformacaoZoom(); }
+    function ajustarZoomGaleria(delta) {
+      const proxima = Math.max(1, Math.min(5, galleryZoomScale + Number(delta || 0)));
+      if (proxima === 1) { resetarZoomGaleria(); return; }
+      galleryZoomScale = proxima; aplicarTransformacaoZoom();
+    }
+    function zoomNoPonto(fator, clientX, clientY) {
+      const stage = document.getElementById("sunbringerImageStage");
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const px = clientX == null ? rect.left + rect.width / 2 : clientX;
+      const py = clientY == null ? rect.top + rect.height / 2 : clientY;
+      const nx = px - (rect.left + rect.width / 2);
+      const ny = py - (rect.top + rect.height / 2);
+      const nova = Math.max(1, Math.min(5, galleryZoomScale * fator));
+      const razao = nova / galleryZoomScale;
+      galleryZoomX = nx - (nx - galleryZoomX) * razao;
+      galleryZoomY = ny - (ny - galleryZoomY) * razao;
+      galleryZoomScale = nova;
+      if (nova === 1) { galleryZoomX = 0; galleryZoomY = 0; }
+      aplicarTransformacaoZoom();
+    }
+    function configurarInteracaoZoomGaleria() {
+      const stage = document.getElementById("sunbringerImageStage");
+      if (!stage || stage.dataset.zoomReady) return;
+      stage.dataset.zoomReady = "1";
+      stage.addEventListener("wheel", event => { event.preventDefault(); zoomNoPonto(event.deltaY < 0 ? 1.18 : 1 / 1.18, event.clientX, event.clientY); }, { passive:false });
+      stage.addEventListener("dblclick", event => { event.preventDefault(); zoomNoPonto(galleryZoomScale > 1 ? 1 / galleryZoomScale : 2, event.clientX, event.clientY); });
+      stage.addEventListener("pointerdown", event => {
+        if (galleryZoomScale <= 1) return;
+        galleryDragPointer = event.pointerId;
+        galleryDragStart = { x:event.clientX, y:event.clientY, ox:galleryZoomX, oy:galleryZoomY };
+        stage.classList.add("dragging"); stage.setPointerCapture(event.pointerId);
+      });
+      stage.addEventListener("pointermove", event => {
+        if (galleryDragPointer !== event.pointerId || !galleryDragStart) return;
+        const stageRect = stage.getBoundingClientRect();
+        const limiteX = Math.max(0, (stageRect.width * (galleryZoomScale - 1)) / 2);
+        const limiteY = Math.max(0, (stageRect.height * (galleryZoomScale - 1)) / 2);
+        galleryZoomX = Math.max(-limiteX, Math.min(limiteX, galleryDragStart.ox + event.clientX - galleryDragStart.x));
+        galleryZoomY = Math.max(-limiteY, Math.min(limiteY, galleryDragStart.oy + event.clientY - galleryDragStart.y));
+        aplicarTransformacaoZoom();
+      });
+      const fim = event => { if (galleryDragPointer !== event.pointerId) return; galleryDragPointer = null; galleryDragStart = null; stage.classList.remove("dragging"); };
+      stage.addEventListener("pointerup", fim); stage.addEventListener("pointercancel", fim);
+    }
+
+    /* INICIALIZAÇÃO */
+
+    let dashboardMusicObjectUrl = null;
+
+    function carregarMusicaDashboard(input) {
+      const arquivo = input.files && input.files[0];
+      if (!arquivo) return;
+      const audio = document.getElementById("dashboardMusicAudio");
+      const nome = document.getElementById("dashboardMusicName");
+      const tocar = document.getElementById("dashboardMusicPlay");
+      const parar = document.getElementById("dashboardMusicStop");
+      if (!audio || !nome || !tocar || !parar) return;
+      if (dashboardMusicObjectUrl) URL.revokeObjectURL(dashboardMusicObjectUrl);
+      dashboardMusicObjectUrl = URL.createObjectURL(arquivo);
+      audio.src = dashboardMusicObjectUrl;
+      audio.volume = Number(document.getElementById("dashboardMusicVolume")?.value || 0.55);
+      nome.textContent = arquivo.name;
+      tocar.disabled = false;
+      parar.disabled = false;
+      tocar.textContent = "▶ Tocar";
+    }
+
+    async function alternarMusicaDashboard() {
+      const audio = document.getElementById("dashboardMusicAudio");
+      const tocar = document.getElementById("dashboardMusicPlay");
+      if (!audio || !audio.src || !tocar) return;
+      if (audio.paused) {
+        try { await audio.play(); tocar.textContent = "Ⅱ Pausar"; }
+        catch (erro) { tocar.textContent = "▶ Tocar"; }
+      } else {
+        audio.pause(); tocar.textContent = "▶ Tocar";
+      }
+    }
+
+    function pararMusicaDashboard() {
+      const audio = document.getElementById("dashboardMusicAudio");
+      const tocar = document.getElementById("dashboardMusicPlay");
+      if (!audio || !tocar) return;
+      audio.pause(); audio.currentTime = 0; tocar.textContent = "▶ Tocar";
+    }
+
+    function ajustarVolumeDashboard(valor) {
+      const audio = document.getElementById("dashboardMusicAudio");
+      if (audio) audio.volume = Number(valor);
+    }
+
+    document.getElementById("dashboardMusicAudio")?.addEventListener("ended", () => {
+      const tocar = document.getElementById("dashboardMusicPlay");
+      if (tocar) tocar.textContent = "▶ Tocar";
+    });
+    window.addEventListener("beforeunload", () => {
+      if (dashboardMusicObjectUrl) URL.revokeObjectURL(dashboardMusicObjectUrl);
+    });
+
+    renderizarNavegacao();
+    carregarPainel();
+  </script>
+</body>
+</html>
