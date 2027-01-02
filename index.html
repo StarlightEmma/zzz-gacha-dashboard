@@ -4954,6 +4954,55 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 }
 </style>
 
+
+<style id="v32-subtle-account-controls">
+#dashboardLayout:not(.secondary-view):not(.gallery-view) {
+  --theme-accent:#d99ab8 !important;
+  --theme-accent-2:#c98aa8 !important;
+  --theme-soft:#d99ab812 !important;
+  --theme-border:#d99ab84a !important;
+  --theme-glow:#d99ab81c !important;
+}
+#dashboardLayout.secondary-view {
+  --theme-accent:#91b6d5 !important;
+  --theme-accent-2:#7fa6c8 !important;
+  --theme-soft:#91b6d512 !important;
+  --theme-border:#91b6d54a !important;
+  --theme-glow:#91b6d51c !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle,
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download {
+  color:#aaa3b2 !important;
+  border:1px solid #ffffff28 !important;
+  background:#10111455 !important;
+  box-shadow:none !important;
+  transition:color .18s ease,border-color .18s ease,background .18s ease !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle.is-active,
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle[aria-pressed="true"] {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+  box-shadow:none !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:hover,
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:focus-visible,
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download:hover,
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download:focus-visible {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-accent) !important;
+  background:var(--theme-soft) !important;
+  box-shadow:0 0 0 2px var(--theme-soft) !important;
+  outline:none !important;
+}
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download:disabled {
+  color:#aaa3b2 !important;
+  border-color:#ffffff28 !important;
+  background:#10111455 !important;
+  opacity:.65 !important;
+}
+</style>
+
 </head>
 <body>
 <div class="dashboard">
@@ -5390,6 +5439,39 @@ const iconesPersonagens = {
     }
 
 
+
+    function gerarSvgCardParaDownload(elemento) {
+      const clone = elemento.cloneNode(true);
+      clone.querySelectorAll(".account-card-download").forEach(no => no.remove());
+      const originais = [elemento, ...elemento.querySelectorAll("*")];
+      const clones = [clone, ...clone.querySelectorAll("*")];
+      originais.forEach((original, indice) => {
+        const copia = clones[indice];
+        if (!copia) return;
+        const estilo = getComputedStyle(original);
+        let css = "";
+        for (let i = 0; i < estilo.length; i++) {
+          const propriedade = estilo[i];
+          css += `${propriedade}:${estilo.getPropertyValue(propriedade)};`;
+        }
+        copia.setAttribute("style", css);
+        if (original instanceof HTMLImageElement && copia instanceof HTMLImageElement) {
+          copia.setAttribute("src", original.currentSrc || original.src);
+          copia.removeAttribute("srcset");
+        }
+      });
+      const rect = elemento.getBoundingClientRect();
+      const largura = Math.ceil(rect.width);
+      const altura = Math.ceil(rect.height);
+      if (!largura || !altura) throw new Error("O card está sem dimensões válidas.");
+      clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+      clone.style.width = `${largura}px`;
+      clone.style.height = `${altura}px`;
+      const conteudo = new XMLSerializer().serializeToString(clone);
+      const documento = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${largura}" height="${altura}" viewBox="0 0 ${largura} ${altura}"><foreignObject width="100%" height="100%">${conteudo}</foreignObject></svg>`;
+      return new Blob([documento], {type:"image/svg+xml;charset=utf-8"});
+    }
+
     async function capturarCardComSvgNativo(elemento) {
       const clone = elemento.cloneNode(true);
       clone.querySelectorAll(".account-card-download").forEach(no => no.remove());
@@ -5474,6 +5556,7 @@ const iconesPersonagens = {
         }));
 
         let blob;
+        let extensao = "png";
         try {
           const capturarElemento = await carregarHtml2Canvas();
           const canvas = await capturarElemento(heading, {
@@ -5491,13 +5574,19 @@ const iconesPersonagens = {
             canvas.toBlob(resultado => resultado ? resolve(resultado) : reject(new Error("Falha ao gerar PNG.")), "image/png");
           });
         } catch (erroBiblioteca) {
-          console.warn("html2canvas indisponível; tentando captura SVG nativa:", erroBiblioteca);
-          blob = await capturarCardComSvgNativo(heading);
+          console.warn("Captura PNG principal falhou; tentando alternativa nativa.", erroBiblioteca);
+          try {
+            blob = await capturarCardComSvgNativo(heading);
+          } catch (erroPngNativo) {
+            console.warn("Captura PNG nativa falhou; será baixado SVG.", erroPngNativo);
+            blob = gerarSvgCardParaDownload(heading);
+            extensao = "svg";
+          }
         }
 
         const nomeArquivo = contaAtual === "secondary"
-          ? "zzz-conta-secundaria-card.png"
-          : "zzz-conta-principal-card.png";
+          ? `zzz-conta-secundaria-card.${extensao}`
+          : `zzz-conta-principal-card.${extensao}`;
 
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
