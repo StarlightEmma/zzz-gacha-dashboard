@@ -809,11 +809,11 @@
     }
     .chart-panel > .panel-header { align-items:center; flex-direction:row; justify-content:space-between; gap:12px; }
     .performance-header-actions { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; width:100%; }
-    /* v25 — seletor Gráfico/Grade sem moldura externa e com estado ativo preenchido. */
+    /* v26 — controles integrados ao padrão de botões do dashboard. */
     .performance-view-toolbar {
       display:inline-flex;
       align-items:center;
-      gap:5px;
+      gap:6px;
       padding:0;
       border:0;
       border-radius:0;
@@ -824,10 +824,13 @@
       min-height:31px;
       padding:7px 11px;
       color:var(--muted);
-      border:1px solid transparent;
+      border:1px solid var(--border);
       border-radius:7px;
-      background:transparent;
-      transition:color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+      background:var(--panel);
+      font:inherit;
+      font-size:10px;
+      letter-spacing:.35px;
+      transition:color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
     }
     .performance-view-toolbar .performance-view-toggle:hover,
     .performance-view-toolbar .performance-view-toggle:focus-visible {
@@ -839,10 +842,10 @@
     .performance-view-toolbar .performance-view-toggle.is-active,
     .performance-view-toolbar .performance-view-toggle.is-active:hover,
     .performance-view-toolbar .performance-view-toggle.is-active:focus-visible {
-      color:#17181b;
-      border-color:var(--theme-accent, var(--pink));
-      background:var(--theme-accent, var(--pink));
-      box-shadow:0 2px 10px var(--theme-glow, #ffffff12);
+      color:var(--theme-accent, var(--pink));
+      border-color:var(--theme-border, var(--border));
+      background:var(--theme-soft, #ffffff12);
+      box-shadow:inset 0 0 0 1px var(--theme-border, transparent);
     }
     .performance-grid {
       display: grid;
@@ -4782,24 +4785,19 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       position:absolute; z-index:5; top:14px; right:14px;
       display:inline-flex; align-items:center; justify-content:center;
       width:34px; height:34px; padding:0;
-      border:1px solid var(--theme-border, var(--pink,#e9a5c2));
-      border-radius:8px; color:var(--theme-accent, var(--pink,#e9a5c2));
-      background:#15151bd9; cursor:pointer;
+      border:1px solid var(--theme-border, #e9a5c238);
+      border-radius:7px; color:var(--theme-accent, var(--pink));
+      background:var(--theme-soft, #e9a5c211); cursor:pointer;
       transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;
       backdrop-filter:blur(8px);
     }
     .account-card-download:hover,.account-card-download:focus-visible {
-      background:var(--theme-accent, var(--pink,#e9a5c2));
-      color:#17151a; border-color:var(--theme-accent, var(--pink,#e9a5c2));
+      background:var(--theme-soft, #e9a5c225);
+      color:var(--theme-accent, var(--pink));
+      border-color:var(--theme-accent, var(--pink));
       outline:none; transform:translateY(-1px);
     }
-    .dashboard-layout.secondary-view .account-card-download {
-      color:#9bc8ee; border-color:#9bc8ee; background:#151a20df;
-    }
-    .dashboard-layout.secondary-view .account-card-download:hover,
-    .dashboard-layout.secondary-view .account-card-download:focus-visible {
-      color:#141a20; background:#9bc8ee; border-color:#9bc8ee;
-    }
+    .account-card-download:disabled { opacity:.55; cursor:wait; transform:none; }
     .account-card-download svg { display:block; width:16px; height:16px; flex:none; }
     @media(max-width:700px) {
       .account-card-download { top:9px; right:9px; width:32px; height:32px; }
@@ -5194,21 +5192,43 @@ const iconesPersonagens = {
     }
 
 
+    let html2CanvasCarregamento = null;
+    function carregarHtml2Canvas() {
+      if (typeof window.html2canvas === "function") return Promise.resolve(window.html2canvas);
+      if (html2CanvasCarregamento) return html2CanvasCarregamento;
+      const fontes = [
+        "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+        "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+      ];
+      html2CanvasCarregamento = new Promise((resolve, reject) => {
+        let indice = 0;
+        const tentar = () => {
+          if (typeof window.html2canvas === "function") return resolve(window.html2canvas);
+          if (indice >= fontes.length) return reject(new Error("Não foi possível carregar a biblioteca de captura."));
+          const script = document.createElement("script");
+          script.src = fontes[indice++];
+          script.async = true;
+          script.onload = () => typeof window.html2canvas === "function"
+            ? resolve(window.html2canvas)
+            : tentar();
+          script.onerror = tentar;
+          document.head.appendChild(script);
+        };
+        tentar();
+      }).catch(erro => { html2CanvasCarregamento = null; throw erro; });
+      return html2CanvasCarregamento;
+    }
+
     async function baixarCardContaComoImagem() {
       const heading = document.getElementById("accountHeading");
       if (!heading || !heading.isConnected || heading.hidden || heading.style.display === "none") return;
-
-      if (typeof window.html2canvas !== "function") {
-        console.error("A biblioteca de captura do card não foi carregada.");
-        if (typeof mostrarToast === "function") mostrarToast("Não foi possível iniciar a exportação do card.");
-        return;
-      }
 
       const botao = heading.querySelector(".account-card-download");
       const estavaDesabilitado = botao ? botao.disabled : false;
       if (botao) botao.disabled = true;
 
       try {
+        const capturarElemento = await carregarHtml2Canvas();
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
         // Aguarda as artes já presentes no próprio card antes de capturar seu layout real.
@@ -5224,13 +5244,14 @@ const iconesPersonagens = {
           });
         }));
 
-        const canvas = await window.html2canvas(heading, {
+        const canvas = await capturarElemento(heading, {
           scale:2,
           useCORS:true,
           allowTaint:false,
           backgroundColor:null,
           logging:false,
           imageTimeout:20000,
+          ignoreElements: elemento => elemento.classList?.contains("account-card-download"),
           scrollX:0,
           scrollY:0
         });
@@ -5252,7 +5273,7 @@ const iconesPersonagens = {
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       } catch (erro) {
         console.error("Falha ao exportar o card da conta:", erro);
-        if (typeof mostrarToast === "function") mostrarToast("Não foi possível exportar o card. Verifique se a arte de fundo permite captura.");
+        if (typeof mostrarToast === "function") mostrarToast("Falha ao exportar o card. Verifique a conexão e tente novamente.");
       } finally {
         if (botao) botao.disabled = estavaDesabilitado;
       }
