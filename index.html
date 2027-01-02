@@ -5003,8 +5003,34 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 }
 </style>
 
+
+<style id="v33-loading-screen-and-view-icons">
+  .performance-view-toggle .view-toggle-icon{display:inline-flex;width:15px;height:15px;align-items:center;justify-content:center;flex:0 0 15px}
+  .performance-view-toggle .view-toggle-icon svg{display:block;width:15px;height:15px}
+  #dashboardLoadingScreen{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(13,14,17,.97);backdrop-filter:blur(12px);opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}
+  #dashboardLoadingScreen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+  .dashboard-loading-content{display:flex;flex-direction:column;align-items:center;gap:17px;text-align:center;padding:28px}
+  .dashboard-loading-mark{width:58px;height:58px;display:grid;place-items:center;border:1px solid #d99ab84d;border-radius:18px;background:linear-gradient(145deg,#d99ab81c,#91b6d50d);box-shadow:0 8px 34px #0005}
+  .dashboard-loading-mark svg{width:32px;height:32px;animation:dashboard-loading-pulse 1.5s ease-in-out infinite}
+  .dashboard-loading-title{font-size:12px;letter-spacing:.22em;font-weight:750;color:#e5e3e7}
+  .dashboard-loading-caption{font-size:10px;letter-spacing:.12em;color:#898791}
+  .dashboard-loading-track{width:150px;height:2px;overflow:hidden;background:#ffffff16;border-radius:9px}
+  .dashboard-loading-track:after{content:"";display:block;width:42%;height:100%;background:linear-gradient(90deg,#d99ab8,#91b6d5);border-radius:9px;animation:dashboard-loading-bar 1.25s ease-in-out infinite}
+  @keyframes dashboard-loading-bar{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+  @keyframes dashboard-loading-pulse{0%,100%{opacity:.7;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+  @media(prefers-reduced-motion:reduce){#dashboardLoadingScreen,.dashboard-loading-mark svg,.dashboard-loading-track:after{animation:none;transition:none}}
+</style>
+
 </head>
 <body>
+<div id="dashboardLoadingScreen" role="status" aria-live="polite" aria-label="Carregando dashboard">
+  <div class="dashboard-loading-content">
+    <div class="dashboard-loading-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="M7 30.5 17.2 10l5.1 10.2 4.2-7.7L35 30.5H7Z" stroke="#d9a2bd" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 26h18" stroke="#91b6d5" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <div class="dashboard-loading-title">NEW ERIDU // INITIALIZING</div>
+    <div class="dashboard-loading-caption">Preparando seus registros...</div>
+    <div class="dashboard-loading-track" aria-hidden="true"></div>
+  </div>
+</div>
 <div class="dashboard">
 <header class="topbar">
 <div>
@@ -6063,11 +6089,19 @@ function validarSenhaViaApi(senha) {
 }
 
 
+    function controlarTelaLoading(visivel) {
+      const tela = document.getElementById("dashboardLoadingScreen");
+      if (!tela) return;
+      tela.classList.toggle("is-hidden", !visivel);
+      tela.setAttribute("aria-hidden", String(!visivel));
+    }
+
     function recarregarDashboard() {
       carregarPainel();
     }
 
     function carregarPainel() {
+      controlarTelaLoading(true);
       const texto = document.getElementById("statusText");
       const ponto = document.getElementById("statusDot");
 
@@ -6083,13 +6117,17 @@ function validarSenhaViaApi(senha) {
           dadosDashboardAtual = dados;
           renderizarNavegacao();
           renderizarContaAtual();
+          controlarTelaLoading(false);
           if (texto) texto.textContent = "Conectado";
           if (ponto) {
             ponto.style.background = "var(--green)";
             ponto.style.boxShadow = "0 0 10px var(--green)";
           }
         })
-        .catch(erro => mostrarErro(erro));
+        .catch(erro => {
+          controlarTelaLoading(false);
+          mostrarErro(erro);
+        });
     }
 
     function mostrarErro(erro) {
@@ -6608,7 +6646,7 @@ function validarSenhaViaApi(senha) {
         </section>
         <div class="section-label">02 / Performance</div>
         <section class="panel chart-panel"><div class="panel-header"><div><div class="panel-title">Pity por W-Engine limitado</div><div class="panel-subtitle">Histórico cronológico · custo total de cada limitado</div></div><span class="mini-tag">PITY LOG</span></div>
-          ${barras.length ? `<div class="performance-view-toolbar" role="group" aria-label="Modo de visualização da performance"><button type="button" class="performance-view-toggle is-active" data-view="chart" aria-pressed="true" onclick="alternarVisualizacaoPerformance(this)"><span aria-hidden="true">▥</span> Gráfico</button><button type="button" class="performance-view-toggle" data-view="grid" aria-pressed="false" onclick="alternarVisualizacaoPerformance(this)"><span aria-hidden="true">▦</span> Grade</button></div><div class="performance-chart-view"><div class="chart" style="grid-template-columns:repeat(${limitados.length}, minmax(0, 1fr))">${barras}</div></div><div class="performance-grid-view" hidden><div class="performance-grid">${gradeEngines}</div></div><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Vitória 75/25</div><div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Garantido</div></div><div class="chart-hint">Histórico cronológico · clique em um motor para localizar o registro no histórico.</div>` : '<div class="empty">Nenhum W-Engine limitado registrado.</div>'}
+          ${barras.length ? `<div class="performance-view-toolbar" role="group" aria-label="Modo de visualização da performance"><button type="button" class="performance-view-toggle is-active" data-view="chart" aria-pressed="true" onclick="alternarVisualizacaoPerformance(this)"><span class="view-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h17"/><rect x="7" y="11" width="3" height="6" rx=".7"/><rect x="12" y="7" width="3" height="10" rx=".7"/><rect x="17" y="4" width="3" height="13" rx=".7"/></svg></span> Gráfico</button><button type="button" class="performance-view-toggle" data-view="grid" aria-pressed="false" onclick="alternarVisualizacaoPerformance(this)"><span class="view-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span> Grade</button></div><div class="performance-chart-view"><div class="chart" style="grid-template-columns:repeat(${limitados.length}, minmax(0, 1fr))">${barras}</div></div><div class="performance-grid-view" hidden><div class="performance-grid">${gradeEngines}</div></div><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Vitória 75/25</div><div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Garantido</div></div><div class="chart-hint">Histórico cronológico · clique em um motor para localizar o registro no histórico.</div>` : '<div class="empty">Nenhum W-Engine limitado registrado.</div>'}
         </section>
 
         <div class="section-label">03 / Results & Records</div>
@@ -6735,10 +6773,10 @@ function validarSenhaViaApi(senha) {
       return `
         <div class="performance-view-toolbar" role="group" aria-label="Modo de visualização da performance">
           <button type="button" class="performance-view-toggle is-active" data-view="chart" aria-pressed="true" onclick="alternarVisualizacaoPerformance(this)">
-            <span aria-hidden="true">▥</span> Gráfico
+            <span class="view-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h17"/><rect x="7" y="11" width="3" height="6" rx=".7"/><rect x="12" y="7" width="3" height="10" rx=".7"/><rect x="17" y="4" width="3" height="13" rx=".7"/></svg></span> Gráfico
           </button>
           <button type="button" class="performance-view-toggle" data-view="grid" aria-pressed="false" onclick="alternarVisualizacaoPerformance(this)">
-            <span aria-hidden="true">▦</span> Grade
+            <span class="view-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span> Grade
           </button>
         </div>
         <div class="performance-chart-view">
