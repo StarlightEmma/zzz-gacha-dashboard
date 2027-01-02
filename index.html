@@ -854,6 +854,19 @@
       border-radius: 50%;
       border-color: color-mix(in srgb, var(--theme-accent, var(--pink)) 35%, var(--border));
     }
+    .performance-grid-item .bar-avatar.engine-avatar {
+      width:43px;
+      height:43px;
+      border-radius:50%;
+      overflow:hidden;
+    }
+    .performance-grid-item .bar-avatar.engine-avatar img {
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      border-radius:50%;
+      padding:2px;
+    }
     .performance-grid-value {
       font-family: monospace;
       font-size: 12px;
@@ -2038,6 +2051,15 @@
     .dashboard-layout.secondary-view .stat-value.pink { color:#9bc8ee; }
     .dashboard-layout.secondary-view .engine-short-link:hover { border-color:#9bc8ee; box-shadow:0 0 24px #9bc8ee22; }
     .dashboard-layout.secondary-view .engine-short-kicker { color:#9bc8ee; }
+    .dashboard-layout.secondary-view #wEngineConteudo .filter-button:hover,
+    .dashboard-layout.secondary-view #wEngineConteudo .filter-button:focus-visible {
+      border-color:#9bc8ee88;
+    }
+    .dashboard-layout.secondary-view #wEngineConteudo .filter-button.active {
+      color:#9bc8ee;
+      background:#9bc8ee18;
+      border-color:#9bc8ee66;
+    }
 
     /* Galeria: identidade vermelha em todos os estados, inclusive após desbloquear. */
     .sunbringer-gallery { --pink:#f87171; --pink2:#dc2626; border-color:#ef444455; }
@@ -4446,6 +4468,51 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       .account-heading-banner::after { background:linear-gradient(90deg,#1c1d22 0%,#1c1d22e8 42%,#1c1d2266 78%,#1c1d2233 100%) !important; }
       .dashboard-layout.secondary-view .account-heading-banner::after { background:linear-gradient(90deg,#1b2027 0%,#1b2027e8 42%,#1b202766 78%,#1b202733 100%) !important; }
     }
+
+
+    /* v18 — aproxima a arte dos personagens e uniformiza o alinhamento do Overview. */
+    .dashboard-layout .account-heading-banner img {
+      top:-23% !important; right:-4% !important; width:min(68%,620px) !important;
+      height:148% !important; object-fit:contain !important;
+      object-position:center bottom !important; opacity:.96 !important;
+    }
+    .dashboard-layout .account-heading-banner::after {
+      background:linear-gradient(90deg,#1c1d22 0%,#1c1d22f2 27%,#1c1d22bd 44%,#1c1d2250 66%,#1c1d2210 100%),linear-gradient(0deg,#17181d88 0%,transparent 58%,#17181d18 100%) !important;
+    }
+    .dashboard-layout.secondary-view .account-heading-banner::after {
+      background:linear-gradient(90deg,#1b2027 0%,#1b2027f2 27%,#1b2027bd 44%,#1b202750 66%,#1b202710 100%),linear-gradient(0deg,#171c2288 0%,transparent 58%,#171c2218 100%) !important;
+    }
+    .dashboard-layout .overview-top-grid {
+      width:100%; margin-top:13px; grid-template-columns:repeat(2,minmax(0,1fr));
+      grid-auto-rows:minmax(180px,auto); align-items:stretch;
+    }
+    .dashboard-layout .overview-top-grid > * {
+      min-width:0; width:100%; height:100%; min-height:180px; box-sizing:border-box;
+    }
+    .dashboard-layout .overview-stats-grid {
+      width:100%; grid-template-columns:repeat(4,minmax(0,1fr));
+      grid-auto-rows:minmax(122px,auto); align-items:stretch;
+    }
+    .dashboard-layout .overview-stats-grid > * {
+      min-width:0; width:100%; height:100%; box-sizing:border-box;
+    }
+    @media (max-width:1100px) {
+      .dashboard-layout .overview-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width:700px) {
+      .dashboard-layout .account-heading-banner img {
+        top:-7% !important; right:-11% !important; width:72% !important;
+        height:120% !important; opacity:.68 !important;
+      }
+      .dashboard-layout .overview-top-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(155px,auto); }
+      .dashboard-layout .overview-top-grid > * { min-height:155px; }
+      .dashboard-layout .overview-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width:480px) {
+      .dashboard-layout .overview-top-grid { grid-template-columns:1fr; grid-auto-rows:auto; }
+      .dashboard-layout .overview-top-grid > * { height:auto; }
+    }
+
 </style>
 </head>
 <body>
@@ -5804,6 +5871,12 @@ function validarSenhaViaApi(senha) {
         const classe = item.resultado === "vitoria" ? "vitoria" : "garantido";
         return `<div class="bar-item engine-bar-item" title="${escaparHTML(item.nome)} · ${formatarNumero(item.pity)} pulls" role="button" tabindex="0" aria-label="Ver registro de ${escaparHTML(item.nome)}" onclick="selecionarRegistroWEngine(${item.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarRegistroWEngine(${item.id})}"><div class="bar-value">${formatarNumero(item.pity)}</div><div class="bar ${classe}" style="height:${altura}px"></div>${criarIconeWEngine(item.nome)}</div>`;
       }).join("");
+      const gradeEngines = limitados.map(item => {
+        const nome = escaparHTML(item.nome);
+        const pity = formatarNumero(item.pity);
+        const classe = item.resultado === "vitoria" ? "vitoria" : "garantido";
+        return `<div class="performance-grid-item ${classe}" role="button" tabindex="0" title="${nome} · ${pity} pulls" aria-label="Ver registro de ${nome} · ${pity} pulls" onclick="selecionarRegistroWEngine(${item.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarRegistroWEngine(${item.id})}">${criarIconeWEngine(item.nome)}<span class="performance-grid-value">${pity}</span></div>`;
+      }).join("");
 
       alvo.innerHTML = `
         <div class="section-label">01 / Overview</div>
@@ -5829,7 +5902,7 @@ function validarSenhaViaApi(senha) {
         </section>
         <div class="section-label">02 / Performance</div>
         <section class="panel chart-panel"><div class="panel-header"><div><div class="panel-title">Pity por W-Engine limitado</div><div class="panel-subtitle">Histórico cronológico · custo total de cada limitado</div></div><span class="mini-tag">PITY LOG</span></div>
-          ${barras.length ? `<div class="chart" style="grid-template-columns:repeat(${limitados.length}, minmax(0, 1fr))">${barras}</div><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Vitória 75/25</div><div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Garantido</div></div><div class="chart-hint">Histórico cronológico · clique em um motor para localizar o registro no histórico.</div>` : '<div class="empty">Nenhum W-Engine limitado registrado.</div>'}
+          ${barras.length ? `<div class="performance-view-toolbar" role="group" aria-label="Modo de visualização da performance"><button type="button" class="performance-view-toggle is-active" data-view="chart" aria-pressed="true" onclick="alternarVisualizacaoPerformance(this)"><span aria-hidden="true">▥</span> Gráfico</button><button type="button" class="performance-view-toggle" data-view="grid" aria-pressed="false" onclick="alternarVisualizacaoPerformance(this)"><span aria-hidden="true">▦</span> Grade</button></div><div class="performance-chart-view"><div class="chart" style="grid-template-columns:repeat(${limitados.length}, minmax(0, 1fr))">${barras}</div></div><div class="performance-grid-view" hidden><div class="performance-grid">${gradeEngines}</div></div><div class="legend"><div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span> Vitória 75/25</div><div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span> Garantido</div></div><div class="chart-hint">Histórico cronológico · clique em um motor para localizar o registro no histórico.</div>` : '<div class="empty">Nenhum W-Engine limitado registrado.</div>'}
         </section>
 
         <div class="section-label">03 / Results & Records</div>
