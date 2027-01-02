@@ -1765,19 +1765,39 @@
       flex-direction:column; align-items:stretch;
     }
     .dashboard-layout.mode-sidebar .dashboard-tab { text-align:left; }
-    /* Top: todos os destinos ocupam a mesma altura e largura equilibrada. */
+    /* Top: navegação em cartões compactos, com hierarquia visual e alturas consistentes. */
     .dashboard-layout.mode-top .dashboard-tabs {
-      width:100%; max-width:100%; display:grid;
-      grid-template-columns:repeat(5,minmax(0,1fr));
-      align-items:stretch;
+      display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+      gap:8px; width:100%; max-width:100%; margin:0 0 22px; padding:8px;
+      align-items:stretch; border-radius:13px;
     }
     .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab {
-      display:flex; align-items:center; justify-content:center;
-      min-height:42px; height:100%; min-width:0; text-align:center;
-      white-space:normal; line-height:1.35;
+      position:relative; display:flex; flex-direction:column; align-items:flex-start;
+      justify-content:center; gap:5px; min-width:0; min-height:66px; height:100%;
+      padding:11px 13px; text-align:left; white-space:normal; line-height:1.2;
+      border:1px solid #ffffff0d; border-radius:9px; background:#17181d;
+      font-family:inherit; font-size:11px; font-weight:650; letter-spacing:.15px; text-transform:none;
+      transition:background .2s,border-color .2s,transform .2s,box-shadow .2s;
     }
-    @media (max-width:700px) {
-      .dashboard-layout.mode-top .dashboard-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab::before {
+      content:attr(data-kicker); display:block; color:var(--muted);
+      font:9px/1.1 monospace; letter-spacing:1.15px; text-transform:uppercase;
+    }
+    .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab:hover { transform:translateY(-1px); }
+    .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab.active {
+      background:var(--tab-accent-soft,#e9a5c218);
+      border-color:var(--tab-accent-border,#e9a5c255);
+      box-shadow:inset 0 0 0 1px #ffffff05,0 5px 14px #0002;
+    }
+    .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab.nav-gallery { justify-content:center; }
+    .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab.nav-gallery::before { content:"COLLECTION"; }
+    @media (max-width:900px) {
+      .dashboard-layout.mode-top .dashboard-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    @media (max-width:560px) {
+      .dashboard-layout.mode-top .dashboard-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+      .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab { min-height:58px; padding:10px; }
+      .dashboard-layout.mode-top .dashboard-tabs .dashboard-tab.nav-gallery { grid-column:1/-1; min-height:46px; }
     }
     .dashboard-layout.mode-split .dashboard-tabs { margin:0 0 16px; }
     .dashboard-layout.mode-split .account-subtabs { margin-top:-5px; }
@@ -4435,38 +4455,7 @@ const iconesPersonagens = {
     let modoNavegacaoAtual = 3;
     let galleryUnlockSoundEnabled = true;
     let galleryAudioContext = null;
-    let interfaceAudioContext = null;
-
-    function tocarSomCliqueInterface() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!interfaceAudioContext || interfaceAudioContext.state === "closed") {
-          interfaceAudioContext = new AudioCtx();
-        }
-        const ctx = interfaceAudioContext;
-        if (ctx.state === "suspended") ctx.resume();
-        const agora = ctx.currentTime;
-        const oscilador = ctx.createOscillator();
-        const volume = ctx.createGain();
-        oscilador.type = "sine";
-        oscilador.frequency.setValueAtTime(640, agora);
-        oscilador.frequency.exponentialRampToValueAtTime(430, agora + 0.045);
-        volume.gain.setValueAtTime(0.0001, agora);
-        volume.gain.exponentialRampToValueAtTime(0.035, agora + 0.006);
-        volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.065);
-        oscilador.connect(volume);
-        volume.connect(ctx.destination);
-        oscilador.start(agora);
-        oscilador.stop(agora + 0.07);
-      } catch (erro) {
-        // O som é decorativo: uma falha de áudio não deve afetar a interface.
-      }
-    }
-
-    document.addEventListener("click", event => {
-      if (event.target.closest("button, [role='button']")) tocarSomCliqueInterface();
-    }, true);
+    let ultimoCliqueSonoro = 0;
 
     let galleryZoomScale = 1;
     let galleryZoomX = 0;
@@ -4528,6 +4517,10 @@ const iconesPersonagens = {
       const destino = (conta,pagina) => `selecionarConta('${conta}');${pagina === 'engines' ? "alternarPaginaDashboard('engines')" : ""}`;
       const item = (label,active,action) => {
         const navTheme = label.startsWith("Main") ? "nav-main" : label.startsWith("Secondary") ? "nav-secondary" : label.startsWith("Gallery") ? "nav-gallery" : "";
+        if (modoNavegacaoAtual === 1 && label.includes(" · ")) {
+          const [accountLabel,pageLabel] = label.split(" · ");
+          return `<button class="dashboard-tab ${navTheme} ${active ? "active" : ""}" data-kicker="${accountLabel}" onclick="${action}">${pageLabel}</button>`;
+        }
         return `<button class="dashboard-tab ${navTheme} ${active ? "active" : ""}" onclick="${action}">${label}</button>`;
       };
       if (modoNavegacaoAtual === 3) {
@@ -5899,229 +5892,65 @@ function validarSenhaViaApi(senha) {
       if (AudioCtx) galleryAudioContext = new AudioCtx();
     }
 
+    function tocarNotasSuaves(notas, duracao = .22, volumeMax = .075) {
+      try {
+        prepararSomDesbloqueioGaleria();
+        const ctx = galleryAudioContext;
+        if (!ctx || ctx.state === "closed") return;
+        if (ctx.state === "suspended") ctx.resume();
+        const inicio = ctx.currentTime;
+        notas.forEach((nota, indice) => {
+          const osc = ctx.createOscillator();
+          const ganho = ctx.createGain();
+          const filtro = ctx.createBiquadFilter();
+          const quando = inicio + (nota.delay || 0);
+          osc.type = nota.type || "sine";
+          osc.frequency.setValueAtTime(nota.freq, quando);
+          if (nota.endFreq) osc.frequency.exponentialRampToValueAtTime(nota.endFreq, quando + duracao);
+          filtro.type = "lowpass";
+          filtro.frequency.setValueAtTime(nota.filter || 1900, quando);
+          ganho.gain.setValueAtTime(.0001, quando);
+          ganho.gain.exponentialRampToValueAtTime(nota.volume || volumeMax, quando + .018);
+          ganho.gain.exponentialRampToValueAtTime(.0001, quando + duracao);
+          osc.connect(filtro); filtro.connect(ganho); ganho.connect(ctx.destination);
+          osc.start(quando); osc.stop(quando + duracao + .025);
+        });
+      } catch (erro) {
+        // Efeitos sonoros são opcionais e nunca devem interromper a interface.
+      }
+    }
+
     function tocarSomCadeadoPreso() {
-      if (!galleryUnlockSoundEnabled || !galleryAudioContext) return;
-      const ctx = galleryAudioContext;
-      if (ctx.state === "suspended") ctx.resume();
-      const t = ctx.currentTime;
-
-      // Batida firme no metal, seguida pelo pequeno tremor de uma trava que não cede.
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(.0001, t);
-      master.gain.exponentialRampToValueAtTime(.82, t + .012);
-      master.gain.setValueAtTime(.68, t + .10);
-      master.gain.exponentialRampToValueAtTime(.0001, t + .78);
-      master.connect(ctx.destination);
-
-      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .22), ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
-      const noise = ctx.createBufferSource();
-      const metal = ctx.createBiquadFilter();
-      const noiseGain = ctx.createGain();
-      noise.buffer = buffer;
-      metal.type = "bandpass";
-      metal.frequency.setValueAtTime(1250, t);
-      metal.Q.setValueAtTime(1.15, t);
-      noiseGain.gain.setValueAtTime(.0001, t);
-      noiseGain.gain.exponentialRampToValueAtTime(.52, t + .008);
-      noiseGain.gain.exponentialRampToValueAtTime(.0001, t + .24);
-      noise.connect(metal); metal.connect(noiseGain); noiseGain.connect(master);
-      noise.start(t);
-
-      // Pancada grave e seca: a chave/trava encontra resistência.
-      const thud = ctx.createOscillator();
-      const thudGain = ctx.createGain();
-      thud.type = "triangle";
-      thud.frequency.setValueAtTime(155, t);
-      thud.frequency.exponentialRampToValueAtTime(72, t + .20);
-      thudGain.gain.setValueAtTime(.0001, t);
-      thudGain.gain.exponentialRampToValueAtTime(.58, t + .012);
-      thudGain.gain.exponentialRampToValueAtTime(.0001, t + .30);
-      thud.connect(thudGain); thudGain.connect(master);
-      thud.start(t); thud.stop(t + .32);
-
-      // Dois pequenos estalos metálicos de retorno da lingueta.
-      [0, .16].forEach((delay, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "square";
-        osc.frequency.setValueAtTime(i ? 1080 : 860, t + delay);
-        osc.frequency.exponentialRampToValueAtTime(i ? 690 : 540, t + delay + .075);
-        gain.gain.setValueAtTime(.0001, t + delay);
-        gain.gain.exponentialRampToValueAtTime(i ? .17 : .22, t + delay + .006);
-        gain.gain.exponentialRampToValueAtTime(.0001, t + delay + .11);
-        osc.connect(gain); gain.connect(master);
-        osc.start(t + delay); osc.stop(t + delay + .12);
-      });
+      if (!galleryUnlockSoundEnabled) return;
+      tocarNotasSuaves([{freq:310,endFreq:245,type:"triangle",volume:.055},{freq:196,endFreq:164,delay:.025,type:"sine",volume:.035}],.19,.05);
     }
 
     function tocarSomDesbloqueioGaleria() {
-      if (!galleryUnlockSoundEnabled || !galleryAudioContext) return;
-      const ctx = galleryAudioContext;
-      if (ctx.state === "suspended") ctx.resume();
-      const t = ctx.currentTime;
-
-      // Abertura completa: chave girando, mecanismo liberando o ferrolho e lingueta se abrindo.
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(.0001, t);
-      master.gain.exponentialRampToValueAtTime(.78, t + .018);
-      master.gain.setValueAtTime(.66, t + .72);
-      master.gain.exponentialRampToValueAtTime(.0001, t + 1.38);
-      master.connect(ctx.destination);
-
-      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .34), ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-      const scrape = ctx.createBufferSource();
-      const scrapeFilter = ctx.createBiquadFilter();
-      const scrapeGain = ctx.createGain();
-      scrape.buffer = buffer;
-      scrapeFilter.type = "bandpass";
-      scrapeFilter.frequency.setValueAtTime(1650, t + .08);
-      scrapeFilter.frequency.exponentialRampToValueAtTime(720, t + .48);
-      scrapeFilter.Q.setValueAtTime(1.35, t + .08);
-      scrapeGain.gain.setValueAtTime(.0001, t + .07);
-      scrapeGain.gain.exponentialRampToValueAtTime(.34, t + .12);
-      scrapeGain.gain.exponentialRampToValueAtTime(.0001, t + .52);
-      scrape.connect(scrapeFilter); scrapeFilter.connect(scrapeGain); scrapeGain.connect(master);
-      scrape.start(t + .07);
-
-      // Giro da chave, com queda suave de tom.
-      const turn = ctx.createOscillator();
-      const turnGain = ctx.createGain();
-      const turnFilter = ctx.createBiquadFilter();
-      turn.type = "triangle";
-      turn.frequency.setValueAtTime(390, t + .02);
-      turn.frequency.exponentialRampToValueAtTime(185, t + .48);
-      turnFilter.type = "lowpass";
-      turnFilter.frequency.setValueAtTime(1250, t + .02);
-      turnGain.gain.setValueAtTime(.0001, t + .02);
-      turnGain.gain.exponentialRampToValueAtTime(.40, t + .06);
-      turnGain.gain.exponentialRampToValueAtTime(.0001, t + .56);
-      turn.connect(turnFilter); turnFilter.connect(turnGain); turnGain.connect(master);
-      turn.start(t + .02); turn.stop(t + .58);
-
-      // Ferrolho pesado deslizando para liberar a porta.
-      const bolt = ctx.createOscillator();
-      const boltGain = ctx.createGain();
-      bolt.type = "sawtooth";
-      bolt.frequency.setValueAtTime(145, t + .43);
-      bolt.frequency.exponentialRampToValueAtTime(82, t + .88);
-      boltGain.gain.setValueAtTime(.0001, t + .43);
-      boltGain.gain.exponentialRampToValueAtTime(.42, t + .49);
-      boltGain.gain.exponentialRampToValueAtTime(.0001, t + .98);
-      bolt.connect(boltGain); boltGain.connect(master);
-      bolt.start(t + .43); bolt.stop(t + 1.0);
-
-      // Clique final mais aberto e ressonante, confirmando que o cadeado cedeu.
-      [440, 660, 990].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = i === 2 ? "sine" : "triangle";
-        osc.frequency.setValueAtTime(freq, t + .88 + i * .018);
-        osc.frequency.exponentialRampToValueAtTime(freq * .91, t + 1.30);
-        gain.gain.setValueAtTime(.0001, t + .88 + i * .018);
-        gain.gain.exponentialRampToValueAtTime([.24, .18, .12][i], t + .93 + i * .018);
-        gain.gain.exponentialRampToValueAtTime(.0001, t + 1.36);
-        osc.connect(gain); gain.connect(master);
-        osc.start(t + .88 + i * .018); osc.stop(t + 1.38);
-      });
+      if (!galleryUnlockSoundEnabled) return;
+      tocarNotasSuaves([
+        {freq:523.25,delay:0,volume:.055},{freq:659.25,delay:.075,volume:.05},
+        {freq:783.99,delay:.15,volume:.045},{freq:1046.5,delay:.23,volume:.032}
+      ],.34,.05);
     }
 
-    let ultimoCliqueSonoro = 0;
     function tocarSomCliqueInterface() {
-      prepararSomDesbloqueioGaleria();
-      if (!galleryAudioContext || galleryAudioContext.state === "closed") return;
-      const ctx = galleryAudioContext;
-      if (ctx.state === "suspended") ctx.resume();
-      const agora = ctx.currentTime;
-      if (agora - ultimoCliqueSonoro < .055) return;
+      const agora = typeof performance !== "undefined" ? performance.now() : Date.now();
+      if (agora - ultimoCliqueSonoro < 65) return;
       ultimoCliqueSonoro = agora;
-
-      // Clique tátil mais presente, mas ainda curto e discreto.
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(.0001, agora);
-      master.gain.exponentialRampToValueAtTime(.48, agora + .006);
-      master.gain.exponentialRampToValueAtTime(.0001, agora + .16);
-      master.connect(ctx.destination);
-
-      const body = ctx.createOscillator();
-      const bodyGain = ctx.createGain();
-      const bodyFilter = ctx.createBiquadFilter();
-      body.type = "triangle";
-      body.frequency.setValueAtTime(390, agora);
-      body.frequency.exponentialRampToValueAtTime(230, agora + .105);
-      bodyFilter.type = "lowpass"; bodyFilter.frequency.setValueAtTime(1150, agora);
-      bodyGain.gain.setValueAtTime(.0001, agora);
-      bodyGain.gain.exponentialRampToValueAtTime(.42, agora + .008);
-      bodyGain.gain.exponentialRampToValueAtTime(.0001, agora + .13);
-      body.connect(bodyFilter); bodyFilter.connect(bodyGain); bodyGain.connect(master);
-      body.start(agora); body.stop(agora + .14);
-
-      const accent = ctx.createOscillator();
-      const accentGain = ctx.createGain();
-      accent.type = "sine";
-      accent.frequency.setValueAtTime(880, agora + .008);
-      accent.frequency.exponentialRampToValueAtTime(620, agora + .10);
-      accentGain.gain.setValueAtTime(.0001, agora + .008);
-      accentGain.gain.exponentialRampToValueAtTime(.13, agora + .018);
-      accentGain.gain.exponentialRampToValueAtTime(.0001, agora + .12);
-      accent.connect(accentGain); accentGain.connect(master);
-      accent.start(agora + .008); accent.stop(agora + .13);
+      tocarNotasSuaves([{freq:720,endFreq:590,type:"sine",volume:.035}],.075,.035);
     }
 
     document.addEventListener("click", event => {
       const alvo = event.target && event.target.closest && event.target.closest("button, a, [role='button'], .dashboard-tab, .navigation-preview-button");
-      // A miniatura e o formulário do cadeado têm efeitos próprios.
       if (alvo && !alvo.closest(".gallery-grid-card") && !alvo.closest(".sunbringer-password-overlay")) tocarSomCliqueInterface();
     }, true);
 
     function tocarSomRevelacaoImagem() {
-      prepararSomDesbloqueioGaleria();
-      if (!galleryAudioContext || galleryAudioContext.state === "closed") return;
-      const ctx = galleryAudioContext;
-      if (ctx.state === "suspended") ctx.resume();
-      const t = ctx.currentTime;
-      const master = ctx.createGain();
-      const filtro = ctx.createBiquadFilter();
-      filtro.type = "lowpass";
-      filtro.frequency.setValueAtTime(2100, t);
-      filtro.frequency.exponentialRampToValueAtTime(900, t + .58);
-      master.gain.setValueAtTime(.0001, t);
-      master.gain.exponentialRampToValueAtTime(.42, t + .025);
-      master.gain.exponentialRampToValueAtTime(.0001, t + .68);
-      filtro.connect(master); master.connect(ctx.destination);
-      // Pequeno brilho ascendente, seguido por uma nota macia de resolução.
-      [
-        { f: 523.25, delay: 0, duration: .42, volume: .20, type: "sine" },
-        { f: 783.99, delay: .055, duration: .48, volume: .13, type: "sine" },
-        { f: 1046.5, delay: .105, duration: .40, volume: .075, type: "triangle" }
-      ].forEach(n => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = n.type;
-        osc.frequency.setValueAtTime(n.f, t + n.delay);
-        osc.frequency.exponentialRampToValueAtTime(n.f * .92, t + n.delay + n.duration);
-        gain.gain.setValueAtTime(.0001, t + n.delay);
-        gain.gain.exponentialRampToValueAtTime(n.volume, t + n.delay + .035);
-        gain.gain.exponentialRampToValueAtTime(.0001, t + n.delay + n.duration);
-        osc.connect(gain); gain.connect(filtro);
-        osc.start(t + n.delay); osc.stop(t + n.delay + n.duration + .02);
-      });
-      const sparkle = ctx.createOscillator();
-      const sparkleGain = ctx.createGain();
-      sparkle.type = "sine";
-      sparkle.frequency.setValueAtTime(1567.98, t + .09);
-      sparkle.frequency.exponentialRampToValueAtTime(1174.66, t + .43);
-      sparkleGain.gain.setValueAtTime(.0001, t + .09);
-      sparkleGain.gain.exponentialRampToValueAtTime(.012, t + .15);
-      sparkleGain.gain.exponentialRampToValueAtTime(.0001, t + .48);
-      sparkle.connect(sparkleGain); sparkleGain.connect(ctx.destination);
-      sparkle.start(t + .09); sparkle.stop(t + .5);
+      tocarNotasSuaves([
+        {freq:587.33,delay:0,volume:.045},{freq:880,delay:.06,volume:.04},
+        {freq:1174.66,delay:.12,volume:.028},{freq:1567.98,delay:.18,volume:.018}
+      ],.48,.04);
     }
-
-    
 function verificarSenhaSunbringer() {
   const input = document.getElementById("sunbringerPasswordInput");
   const erro = document.getElementById("sunbringerPasswordError");
