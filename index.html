@@ -4743,6 +4743,31 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       display:none !important;
     }
 
+
+    /* v24 — exportar o card da conta como imagem */
+    .account-card-download {
+      position:absolute; z-index:5; top:14px; right:14px;
+      display:inline-flex; align-items:center; gap:7px;
+      padding:8px 11px; border:1px solid var(--pink,#e9a5c2);
+      border-radius:8px; color:var(--pink,#e9a5c2);
+      background:#15151bd9; font:10px/1 monospace; letter-spacing:.55px;
+      cursor:pointer; transition:background .18s ease,color .18s ease,border-color .18s ease;
+      backdrop-filter:blur(8px);
+    }
+    .account-card-download:hover,.account-card-download:focus-visible {
+      background:var(--pink,#e9a5c2); color:#17151a; outline:none;
+    }
+    .dashboard-layout.secondary-view .account-card-download {
+      color:#9bc8ee; border-color:#9bc8ee; background:#151a20df;
+    }
+    .dashboard-layout.secondary-view .account-card-download:hover,
+    .dashboard-layout.secondary-view .account-card-download:focus-visible {
+      color:#141a20; background:#9bc8ee;
+    }
+    .account-card-download svg { width:13px; height:13px; flex:none; }
+    @media(max-width:700px) {
+      .account-card-download { top:9px; right:9px; padding:7px 8px; font-size:9px; }
+    }
 </style>
 </head>
 <body>
@@ -5131,6 +5156,80 @@ const iconesPersonagens = {
       return "https://www.youtube-nocookie.com/embed?listType=search&list=" + encodeURIComponent(String(nome || "") + " Zenless Zone Zero W-Engine showcase") + "&rel=0";
     }
 
+
+    async function baixarCardContaComoImagem() {
+      const heading = document.getElementById("accountHeading");
+      if (!heading || !heading.isConnected) return;
+      const secundaria = contaAtual === "secondary";
+      const perfil = dadosDashboardAtual?.[contaAtual]?.perfil || {};
+      const resumoDados = dadosDashboardAtual?.[contaAtual] || {};
+      const resumo = resumoDados.resumo || {
+        signalSearches: Number(resumoDados.personagens?.estatisticas?.pullsGastos || 0) + Number(resumoDados.wEngines?.estatisticas?.pullsGastos || 0),
+        sRankSignals: Number(resumoDados.personagens?.estatisticas?.sRanksObtidos || 0) + Number(resumoDados.wEngines?.estatisticas?.sRanksObtidos || 0)
+      };
+      const nome = String(perfil.nome || rotuloConta(contaAtual)).replace(/^nome\s*[:：]\s*/i, "");
+      const uid = String(perfil.uid || "").trim();
+      const totalBuscas = Number(resumo.signalSearches || 0);
+      const totalSRanks = Number(resumo.sRankSignals || 0);
+      const largura = 1200, altura = 430;
+      const canvas = document.createElement("canvas");
+      canvas.width = largura * 2; canvas.height = altura * 2;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(2, 2);
+      const cor = secundaria ? "#9bc8ee" : "#e9a5c2";
+      const fundo = ctx.createLinearGradient(0, 0, largura, altura);
+      fundo.addColorStop(0, secundaria ? "#28303a" : "#30252c");
+      fundo.addColorStop(.58, secundaria ? "#24272e" : "#262329");
+      fundo.addColorStop(1, "#191920");
+      ctx.fillStyle = fundo; ctx.fillRect(0, 0, largura, altura);
+      ctx.strokeStyle = cor + "66"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, largura - 2, altura - 2);
+
+      const bannerUrl = secundaria
+        ? "https://i.gachabase.net/EYVHy--X6tXK71YawLKQo-zxDiXYZbsJ0C9aU_WUlZI/q%3A50/f%3Awebp/plain/zzz/assets/ecf603da67aed7a56539021c77e55096.png"
+        : "https://i.gachabase.net/elLnbR2CxVCBpURon2jWwD_Pk5kRCBObrvCBy2vRvmI/q%3A50/f%3Awebp/plain/zzz/assets/1099fc19feb46dedd01d953c87dd13f3.png";
+      try {
+        const arte = new Image();
+        arte.crossOrigin = "anonymous";
+        await new Promise((resolve, reject) => {
+          arte.onload = resolve; arte.onerror = reject; arte.src = bannerUrl;
+        });
+        const h = 380, w = Math.min(760, arte.width / arte.height * h);
+        ctx.globalAlpha = .62;
+        ctx.drawImage(arte, largura - w - 10, 25, w, h);
+        ctx.globalAlpha = 1;
+      } catch (_) {
+        // A exportação continua mesmo se o servidor da arte bloquear CORS.
+      }
+      const grad = ctx.createLinearGradient(360, 0, 920, 0);
+      grad.addColorStop(0, secundaria ? "#24272eff" : "#262329ff");
+      grad.addColorStop(1, "#19192000");
+      ctx.fillStyle = grad; ctx.fillRect(330, 0, 620, altura);
+
+      ctx.fillStyle = cor; ctx.font = "600 18px monospace";
+      ctx.fillText(`${rotuloConta(contaAtual).toUpperCase()}  /  ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}`, 58, 76);
+      ctx.fillStyle = "#f4edf2"; ctx.font = "700 48px Arial, sans-serif";
+      ctx.fillText(nome, 58, 150, 780);
+      ctx.fillStyle = "#aaa3b2"; ctx.font = "20px monospace";
+      ctx.fillText(`UID · ${uid || "Not provided"}`, 58, 194);
+
+      const stats = [
+        { label: "N° DE BUSCAS DE SINAIS", value: formatarNumero(totalBuscas) },
+        { label: "SINAL DE CLASSE S", value: formatarNumero(totalSRanks) }
+      ];
+      stats.forEach((stat, i) => {
+        const x = 58 + i * 340;
+        ctx.fillStyle = "#ffffff24"; ctx.fillRect(x, 246, 300, 1);
+        ctx.fillStyle = "#c9c6ce"; ctx.font = "15px monospace"; ctx.fillText(stat.label, x, 286);
+        ctx.fillStyle = "#f0edf2"; ctx.font = "700 38px monospace"; ctx.fillText(String(stat.value), x, 345);
+      });
+      ctx.fillStyle = cor + "55"; ctx.font = "700 76px monospace"; ctx.textAlign = "right";
+      ctx.fillText("ZZZ", largura - 54, altura - 42); ctx.textAlign = "left";
+      const link = document.createElement("a");
+      link.download = `zzz-${secundaria ? "conta-secundaria" : "conta-principal"}-card.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
     function renderizarContaAtual() {
       const perfil = dadosDashboardAtual?.[contaAtual]?.perfil || {};
       const heading = document.getElementById("accountHeading");
@@ -5155,7 +5254,7 @@ const iconesPersonagens = {
         const bannerPersonagem = secundaria
           ? "https://i.gachabase.net/EYVHy--X6tXK71YawLKQo-zxDiXYZbsJ0C9aU_WUlZI/q%3A50/f%3Awebp/plain/zzz/assets/ecf603da67aed7a56539021c77e55096.png"
           : "https://i.gachabase.net/elLnbR2CxVCBpURon2jWwD_Pk5kRCBObrvCBy2vRvmI/q%3A50/f%3Awebp/plain/zzz/assets/1099fc19feb46dedd01d953c87dd13f3.png";
-        heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div>`;
+        heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><button class="account-card-download" type="button" onclick="baixarCardContaComoImagem()" title="Baixar este card como imagem" aria-label="Baixar card da conta como imagem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg><span>BAIXAR CARD</span></button><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
       engines.style.display = !isGallery && paginaDashboardAtual === "engines" ? "" : "none";
