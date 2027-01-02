@@ -783,6 +783,85 @@
       font-size: 10px;
     }
 
+    .performance-view-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      color: var(--muted);
+      background: #ffffff06;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 10px;
+      letter-spacing: .35px;
+      cursor: pointer;
+      transition: color .18s ease, border-color .18s ease, background .18s ease;
+      white-space: nowrap;
+    }
+    .performance-view-toggle:hover,
+    .performance-view-toggle:focus-visible {
+      color: var(--text);
+      border-color: var(--pink);
+      background: #ffffff0b;
+      outline: none;
+    }
+    .performance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 10px;
+      padding: 15px 5px 8px;
+    }
+    .performance-grid-item {
+      display: flex;
+      min-width: 0;
+      min-height: 86px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 5px;
+      color: var(--text);
+      background: #ffffff05;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .performance-grid-item.vitoria {
+      border-color: #74c69d70;
+      background: #74c69d0b;
+    }
+    .performance-grid-item.garantido {
+      border-color: #85a9ee70;
+      background: #85a9ee0b;
+    }
+    .performance-grid-item:hover {
+      transform: translateY(-2px);
+      background: #ffffff0d;
+    }
+    .performance-grid-item.vitoria:hover { box-shadow: 0 4px 15px #74c69d20; }
+    .performance-grid-item.garantido:hover { box-shadow: 0 4px 15px #85a9ee20; }
+    .performance-grid-item:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+    .performance-grid-item .bar-avatar {
+      width: 43px;
+      height: 43px;
+      border-radius: 10px;
+    }
+    .performance-grid-value {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .performance-grid-item.vitoria .performance-grid-value { color: var(--green); }
+    .performance-grid-item.garantido .performance-grid-value { color: var(--blue); }
+    @media (max-width: 600px) {
+      .performance-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; }
+      .performance-grid-item { min-height: 78px; }
+      .performance-grid-item .bar-avatar { width: 39px; height: 39px; }
+    }
+
     .secondary-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
@@ -5677,7 +5756,6 @@ function validarSenhaViaApi(senha) {
         const altura = Math.max(item.pity / maior * 175, 3);
         const nome = escaparHTML(item.nome);
         const pity = formatarNumero(item.pity);
-
         const comparacaoTexto = item.comparacao === "abaixo"
           ? `${formatarNumero(Math.abs(item.diferencaMedia), 1)} pulls abaixo da média`
           : item.comparacao === "acima"
@@ -5685,15 +5763,10 @@ function validarSenhaViaApi(senha) {
             : "Na média";
 
         return `
-          <div
-            class="bar-item"
-            title="${nome} · ${pity} pulls · ${comparacaoTexto}"
-            role="button"
-            tabindex="0"
-            aria-label="Ver registro de ${nome}"
+          <div class="bar-item" title="${nome} · ${pity} pulls · ${comparacaoTexto}" role="button" tabindex="0"
+            aria-label="Ver registro de ${nome} · ${pity} pulls"
             onclick="selecionarRegistro(${item.id})"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarRegistro(${item.id})}"
-          >
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarRegistro(${item.id})}">
             <div class="bar-value">${pity}</div>
             <div class="bar ${item.resultado}" style="height:${altura}px"></div>
             ${criarIconePersonagem(item.nome)}
@@ -5701,28 +5774,54 @@ function validarSenhaViaApi(senha) {
         `;
       }).join("");
 
+      const grade = registros.map(item => {
+        const nome = escaparHTML(item.nome);
+        const pity = formatarNumero(item.pity);
+        const classeResultado = ["vitoria", "verde"].includes(item.resultado) ? "vitoria" : ["garantido", "azul"].includes(item.resultado) ? "garantido" : "";
+        return `
+          <div class="performance-grid-item ${classeResultado}" role="button" tabindex="0"
+            title="${nome} · ${pity} pulls" aria-label="Ver registro de ${nome} · ${pity} pulls"
+            onclick="selecionarRegistro(${item.id})"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selecionarRegistro(${item.id})}">
+            ${criarIconePersonagem(item.nome)}
+            <span class="performance-grid-value">${pity}</span>
+          </div>
+        `;
+      }).join("");
+
       return `
-        <div class="chart" style="grid-template-columns:repeat(${registros.length}, minmax(0, 1fr))">
-          ${barras}
+        <div class="performance-view-toolbar" style="display:flex;justify-content:flex-end;margin:0 0 4px">
+          <button type="button" class="performance-view-toggle" aria-pressed="false" onclick="alternarVisualizacaoPerformance(this)">
+            <span aria-hidden="true">▦</span> Ver grade
+          </button>
         </div>
-
+        <div class="performance-chart-view">
+          <div class="chart" style="grid-template-columns:repeat(${registros.length}, minmax(0, 1fr))">${barras}</div>
+        </div>
+        <div class="performance-grid-view" hidden>
+          <div class="performance-grid">${grade}</div>
+        </div>
         <div class="legend">
-          <div class="legend-item">
-            <span class="legend-dot" style="background:var(--green)"></span>
-            Vitória 50/50
-          </div>
-
-          <div class="legend-item">
-            <span class="legend-dot" style="background:var(--blue)"></span>
-            Garantido
-          </div>
+          <div class="legend-item"><span class="legend-dot" style="background:var(--green)"></span>Vitória 50/50</div>
+          <div class="legend-item"><span class="legend-dot" style="background:var(--blue)"></span>Garantido</div>
         </div>
-
-        <div class="chart-hint">
-          Clique em um personagem para localizar seu registro no histórico.
-          Média pessoal: ${formatarNumero(mediaPulls, 1)} pulls.
-        </div>
+        <div class="chart-hint">Clique em um personagem para localizar seu registro no histórico. Média pessoal: ${formatarNumero(mediaPulls, 1)} pulls.</div>
       `;
+    }
+
+    function alternarVisualizacaoPerformance(botao) {
+      const painel = botao.closest(".chart-panel");
+      if (!painel) return;
+      const grafico = painel.querySelector(".performance-chart-view");
+      const grade = painel.querySelector(".performance-grid-view");
+      if (!grafico || !grade) return;
+      const mostrarGrade = grade.hidden;
+      grafico.hidden = mostrarGrade;
+      grade.hidden = !mostrarGrade;
+      botao.setAttribute("aria-pressed", String(mostrarGrade));
+      botao.innerHTML = mostrarGrade
+        ? '<span aria-hidden="true">▤</span> Ver gráfico'
+        : '<span aria-hidden="true">▦</span> Ver grade';
     }
 
     /* TABELA DO HISTÓRICO */
@@ -5937,7 +6036,10 @@ function validarSenhaViaApi(senha) {
       const agora = typeof performance !== "undefined" ? performance.now() : Date.now();
       if (agora - ultimoCliqueSonoro < 65) return;
       ultimoCliqueSonoro = agora;
-      tocarNotasSuaves([{freq:720,endFreq:590,type:"sine",volume:.035}],.075,.035);
+      tocarNotasSuaves([
+        {freq:659.25,endFreq:622.25,type:"sine",volume:.022},
+        {freq:783.99,delay:.025,endFreq:739.99,type:"sine",volume:.014}
+      ],.105,.022);
     }
 
     document.addEventListener("click", event => {
