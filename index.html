@@ -5033,14 +5033,17 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 </style>
 
 
-<style id="v35-loading-exit-transition">
-  @keyframes dashboard-loading-exit-enter {
-    from { opacity: 0; transform: translate3d(0, 5px, 0); }
-    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+<style id="v40-loading-exit-blur">
+  @keyframes dashboard-blur-reveal {
+    0%   { opacity: .72; filter: blur(12px); }
+    55%  { opacity: .96; filter: blur(3px); }
+    100% { opacity: 1; filter: blur(0); }
   }
+  /* Uma única animação no layout inteiro: evita entradas duplicadas
+     e remove os movimentos que causavam engasgos. */
   #dashboardLayout.v35-loading-exit {
-    animation: dashboard-loading-exit-enter .44s ease-out both;
-    will-change: opacity, transform;
+    animation: dashboard-blur-reveal .82s cubic-bezier(.2,.72,.22,1) both;
+    will-change: filter, opacity;
   }
   @media (prefers-reduced-motion: reduce) {
     #dashboardLayout.v35-loading-exit { animation: none !important; }
@@ -5049,33 +5052,20 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 
 
 
-<style id="v39-new-motion-design">
-  /* Entradas discretas: movimento curto, sem blur ou zoom exagerado. */
-  @keyframes v39-content-arrive {
-    0% { opacity: 0; transform: translate3d(0, 13px, 0); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-  @keyframes v39-banner-arrive {
-    0% { opacity: .35; clip-path: inset(0 0 0 12%); }
-    100% { opacity: 1; clip-path: inset(0 0 0 0); }
-  }
-  @keyframes v39-accent-line {
-    0% { transform: scaleX(.15); opacity: .15; }
-    100% { transform: scaleX(1); opacity: 1; }
-  }
-  /* O conteúdo interno é recriado ao trocar de conta/aba, então a entrada
-     acontece naturalmente em cada navegação, sem listeners adicionais. */
-  #accountHeading .account-heading-banner { animation: v39-banner-arrive .62s cubic-bezier(.2,.7,.2,1) both; }
-  #accountHeading .account-heading-main { animation: v39-content-arrive .55s cubic-bezier(.2,.7,.2,1) .06s both; }
+<style id="v40-motion-cleanup">
+  /* Sem animações individuais de entrada: o dashboard inteiro revela o foco
+     uma única vez ao sair do loading. */
+  #accountHeading .account-heading-banner,
+  #accountHeading .account-heading-main,
   #conteudo > *, #wEngineConteudo > *, #galleryConteudo > * {
-    animation: v39-content-arrive .48s cubic-bezier(.2,.7,.2,1) both;
+    animation: none !important;
   }
-  #conteudo > *:nth-child(2), #wEngineConteudo > *:nth-child(2), #galleryConteudo > *:nth-child(2) { animation-delay: .055s; }
-  #conteudo > *:nth-child(3), #wEngineConteudo > *:nth-child(3), #galleryConteudo > *:nth-child(3) { animation-delay: .11s; }
-  #conteudo > *:nth-child(4), #wEngineConteudo > *:nth-child(4), #galleryConteudo > *:nth-child(4) { animation-delay: .16s; }
-  #conteudo > *:nth-child(n+5), #wEngineConteudo > *:nth-child(n+5), #galleryConteudo > *:nth-child(n+5) { animation-delay: .2s; }
   .performance-chart-view, .performance-grid-view:not([hidden]) {
-    animation: v39-content-arrive .34s cubic-bezier(.2,.7,.2,1) both;
+    animation: v40-view-arrive .28s ease-out both;
+  }
+  @keyframes v40-view-arrive {
+    from { opacity: .82; }
+    to { opacity: 1; }
   }
   .performance-view-toggle, .account-card-download, .uid-copy-button {
     transition: transform .18s ease, color .18s ease, border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
@@ -5083,11 +5073,7 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
   .performance-view-toggle:hover, .account-card-download:hover, .uid-copy-button:hover { transform: translateY(-2px); }
   .performance-view-toggle:active, .account-card-download:active, .uid-copy-button:active { transform: translateY(0) scale(.97); }
   @media (prefers-reduced-motion: reduce) {
-    #accountHeading .account-heading-banner, #accountHeading .account-heading-main,
-    #conteudo > *, #wEngineConteudo > *, #galleryConteudo > *,
-    .performance-chart-view, .performance-grid-view:not([hidden]) {
-      animation: none !important;
-    }
+    .performance-chart-view, .performance-grid-view:not([hidden]) { animation: none !important; }
     .performance-view-toggle, .account-card-download, .uid-copy-button { transition: none !important; }
   }
 </style>
