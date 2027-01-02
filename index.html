@@ -809,24 +809,6 @@
     }
     .chart-panel > .panel-header { align-items:center; flex-direction:row; justify-content:space-between; gap:12px; }
     .performance-header-actions { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; width:100%; }
-    .ambient-player-card {
-      display:inline-flex; align-items:center; gap:9px; flex-shrink:0;
-      padding:7px 9px; background:var(--panel); border:1px solid var(--border);
-      border-radius:10px; color:var(--muted);
-    }
-    .ambient-player-label { font:10px monospace; letter-spacing:1.1px; white-space:nowrap; color:var(--muted); }
-    .ambient-audio-controls { display:inline-flex; align-items:center; gap:6px; }
-    .ambient-audio-button { min-height:29px; padding:6px 9px; font:inherit; font-size:11px; }
-    .ambient-audio-button[aria-pressed="true"] { border-color:var(--theme-border, var(--border)); }
-    .ambient-volume-wrap { position:relative; display:inline-flex; align-items:center; }
-    .ambient-volume-slider {
-      position:absolute; z-index:30; left:0; top:calc(100% + 9px); width:126px;
-      padding:10px 11px; border:1px solid var(--border); border-radius:8px;
-      background:var(--panel); box-shadow:0 8px 24px #0005;
-    }
-    .ambient-volume-slider[hidden] { display:none; }
-    .ambient-volume-slider input { width:100%; accent-color:var(--theme-accent, var(--pink)); display:block; }
-    @media (max-width:600px) { .ambient-player-card { align-self:flex-start; } }
     .performance-view-toolbar { display:inline-flex; align-items:center; gap:5px; padding:3px; border:1px solid var(--border); border-radius:10px; background:var(--panel2); flex-shrink:0; }
     .performance-view-toggle.is-active { color:var(--theme-accent, var(--pink)); border-color:var(--theme-border, var(--border)); background:var(--theme-soft, #ffffff0b); }
     .performance-grid {
@@ -4319,6 +4301,79 @@ body.gallery-view .topbar h1 .pink {
 body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
   color:#e6a0a5 !important;
 }
+
+    /* v13 — composição dos cards de conta com banner de personagem. */
+    .account-heading {
+      align-items:flex-start !important;
+      min-height:166px;
+      padding:20px 24px !important;
+      background:linear-gradient(105deg,#242329 0%,#202127 54%,#1b1d23 100%) !important;
+    }
+    .account-heading-banner {
+      position:absolute;
+      z-index:-1;
+      inset:0;
+      overflow:hidden;
+      pointer-events:none;
+      opacity:.9;
+    }
+    .account-heading-banner img {
+      position:absolute;
+      inset:-24% -2% -30% auto;
+      width:min(54%,520px);
+      height:155%;
+      object-fit:cover;
+      object-position:center 28%;
+      filter:blur(7px) saturate(.82);
+      opacity:.48;
+      transform:scale(1.08);
+    }
+    .account-heading-banner::after {
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(90deg,#1c1d22 0%,#1c1d22e8 30%,#1c1d2288 58%,#1c1d22b8 100%),
+                 linear-gradient(0deg,#17181d 0%,transparent 60%,#17181d55 100%);
+    }
+    .dashboard-layout.secondary-view .account-heading-banner::after {
+      background:linear-gradient(90deg,#1b2027 0%,#1b2027e8 30%,#1b202788 58%,#1b2027b8 100%),
+                 linear-gradient(0deg,#171c22 0%,transparent 60%,#171c2255 100%);
+    }
+    .account-heading-main {
+      display:flex;
+      flex:1 1 auto;
+      flex-direction:column;
+      align-items:flex-start;
+      min-width:0;
+      z-index:2;
+    }
+    .account-heading-stats {
+      display:flex;
+      justify-content:flex-start;
+      align-items:stretch;
+      flex-wrap:wrap;
+      gap:8px;
+      width:auto;
+      margin:14px 0 0 !important;
+      flex:0 1 auto;
+    }
+    .account-heading-stat {
+      min-width:150px;
+      padding:8px 11px;
+      background:#111318a8;
+      border:1px solid #ffffff20;
+      backdrop-filter:blur(8px);
+    }
+    .account-heading-stat-label { color:#d0cbd3; }
+    .account-heading-stat-value { font-size:21px; }
+    .account-heading-index { position:relative; z-index:2; align-self:flex-start; }
+    .overview-records-grid { margin:0 0 15px !important; }
+    @media (max-width:700px) {
+      .account-heading { min-height:0; }
+      .account-heading-stats { width:100%; }
+      .account-heading-stat { min-width:0; flex:1 1 145px; }
+      .account-heading-banner img { width:75%; opacity:.38; }
+    }
 </style>
 </head>
 <body>
@@ -4340,16 +4395,6 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 </div>
 </div>
 <div class="subtitle">Zenless Zone Zero · Personal pull statistics</div>
-</div>
-<div class="ambient-player-card" aria-label="Player de música ambiente">
-  <span class="ambient-player-label">MUSIC</span>
-  <div class="ambient-audio-controls">
-    <div class="ambient-volume-wrap">
-      <button type="button" class="refresh-button ambient-audio-button" id="ambientVolumeButton" aria-expanded="false" aria-label="Ajustar volume" onclick="alternarControleVolume()" title="Volume">Volume</button>
-      <div class="ambient-volume-slider" id="ambientVolumePanel" hidden><input id="ambientVolumeSlider" type="range" min="0" max="100" value="35" aria-label="Volume da música" oninput="alterarVolumeSomAmbiente(this.value)"></div>
-    </div>
-    <button type="button" class="refresh-button ambient-audio-button" id="ambientSoundButton" aria-pressed="false" onclick="alternarSomAmbiente()" title="Reproduzir ou pausar a música">Tocar</button>
-  </div>
 </div>
 <div class="status">
 <span class="status-dot" id="statusDot"></span>
@@ -4737,7 +4782,8 @@ const iconesPersonagens = {
         };
         const totalBuscas = Number(resumo.signalSearches || 0);
         const totalSRanks = Number(resumo.sRankSignals || 0);
-        heading.innerHTML = `<div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div></div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
+        const bannerPersonagem = secundaria ? iconesPersonagens["astra yao"] : iconesPersonagens["miyabi"];
+        heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
       engines.style.display = !isGallery && paginaDashboardAtual === "engines" ? "" : "none";
@@ -5569,6 +5615,11 @@ function validarSenhaViaApi(senha) {
 
         <div class="section-label">03 / Results & Records</div>
 
+        <section class="overview-records-grid">
+          ${criarCardResultadoExtremo(melhorResultado, "best")}
+          ${criarCardResultadoExtremo(piorResultado, "worst")}
+        </section>
+
         <section class="secondary-grid">
           <div class="panel">
             <div class="panel-header">
@@ -5613,11 +5664,6 @@ function validarSenhaViaApi(senha) {
               </div>
             </div>
           </div>
-        </section>
-
-        <section class="overview-records-grid">
-          ${criarCardResultadoExtremo(melhorResultado, "best")}
-          ${criarCardResultadoExtremo(piorResultado, "worst")}
         </section>
 
         <div class="section-label">04 / Pull History</div>
@@ -5713,10 +5759,10 @@ function validarSenhaViaApi(senha) {
         </section>
 
         <div class="section-label">03 / Results & Records</div>
+        <section class="overview-records-grid">${criarCardResultadoEngine(melhor, "best")}${criarCardResultadoEngine(pior, "worst")}</section>
         <section class="secondary-grid"><div class="panel"><div class="panel-header"><div><div class="panel-title">Distribuição de resultados</div><div class="panel-subtitle">Resultados registrados no histórico</div></div><span class="mini-tag">75/25</span></div><div class="distribution">${criarDistribuicao("Vitórias", d.vitorias, pct(d.vitorias), "var(--green)", "green")}${criarDistribuicao("Derrotas", d.derrotas, pct(d.derrotas), "var(--red)", "red")}${criarDistribuicao("Garantidos", d.garantidos, pct(d.garantidos), "var(--blue)", "blue")}</div></div>
           <div class="panel"><div class="panel-header"><div><div class="panel-title">Streak records</div><div class="panel-subtitle">Maiores sequências registradas</div></div><span class="mini-tag">RECORDS</span></div><div class="streak-grid"><div class="streak-card"><div class="stat-label">Maior sequência de vitórias</div><div><div class="stat-value green">${formatarNumero(s.maiorSequenciaVitorias)}</div><div class="streak-description">Vitórias consecutivas</div></div></div><div class="streak-card"><div class="stat-label">Maior sequência de derrotas</div><div><div class="stat-value red">${formatarNumero(s.maiorSequenciaDerrotas)}</div><div class="streak-description">Derrotas consecutivas</div></div></div></div></div>
         </section>
-        <section class="overview-records-grid">${criarCardResultadoEngine(melhor, "best")}${criarCardResultadoEngine(pior, "worst")}</section>
 
         <div class="section-label">04 / Pull History</div>
         <section class="panel history-panel"><div class="panel-header"><div><div class="panel-title">Histórico de W-Engines</div><div class="panel-subtitle">Registros mais recentes primeiro</div></div><span class="mini-tag">${(dados.historico || []).length} RECORDS</span></div>
@@ -6384,127 +6430,10 @@ function verificarSenhaSunbringer() {
       stage.addEventListener("pointerup", fim); stage.addEventListener("pointercancel", fim);
     }
 
-    /* SOM AMBIENTE DE TESTE — síntese local, sem vídeo ou arquivo externo */
-    let contextoSomAmbiente = null;
-    let intervaloSomAmbiente = null;
-    let indiceNotaAmbiente = 0;
-    let volumeSomAmbiente = 0.35;
-    let aguardandoInteracaoSom = false;
-    const notasSomAmbiente = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
-
-    function tocarNotaAmbiente() {
-      if (!contextoSomAmbiente || contextoSomAmbiente.state !== "running") return;
-      const agora = contextoSomAmbiente.currentTime;
-      const oscilador = contextoSomAmbiente.createOscillator();
-      const volume = contextoSomAmbiente.createGain();
-      oscilador.type = "sine";
-      oscilador.frequency.setValueAtTime(notasSomAmbiente[indiceNotaAmbiente % notasSomAmbiente.length], agora);
-      volume.gain.setValueAtTime(0.0001, agora);
-      volume.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.055 * volumeSomAmbiente), agora + 0.045);
-      volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.72);
-      oscilador.connect(volume);
-      volume.connect(contextoSomAmbiente.destination);
-      oscilador.start(agora);
-      oscilador.stop(agora + 0.74);
-      indiceNotaAmbiente++;
-    }
-
-    function atualizarBotoesSomAmbiente(tocando) {
-      const botao = document.getElementById("ambientSoundButton");
-      if (!botao) return;
-      botao.setAttribute("aria-pressed", tocando ? "true" : "false");
-      botao.textContent = tocando ? "Pausar" : "Tocar";
-      botao.title = tocando ? "Pausar a música" : "Reproduzir a música";
-      botao.setAttribute("aria-label", tocando ? "Pausar música" : "Reproduzir música");
-    }
-
-    async function iniciarSomAmbiente() {
-      const AudioContextLocal = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextLocal) throw new Error("Áudio não suportado neste navegador.");
-      if (!contextoSomAmbiente) contextoSomAmbiente = new AudioContextLocal();
-      if (contextoSomAmbiente.state !== "running") await contextoSomAmbiente.resume();
-      if (contextoSomAmbiente.state !== "running") return false;
-      if (intervaloSomAmbiente) clearInterval(intervaloSomAmbiente);
-      indiceNotaAmbiente = 0;
-      tocarNotaAmbiente();
-      intervaloSomAmbiente = setInterval(tocarNotaAmbiente, 520);
-      atualizarBotoesSomAmbiente(true);
-      return true;
-    }
-
-    async function alternarSomAmbiente() {
-      try {
-        if (intervaloSomAmbiente) {
-          clearInterval(intervaloSomAmbiente);
-          intervaloSomAmbiente = null;
-          if (contextoSomAmbiente && contextoSomAmbiente.state === "running") await contextoSomAmbiente.suspend();
-          atualizarBotoesSomAmbiente(false);
-          return;
-        }
-        const iniciou = await iniciarSomAmbiente();
-        if (!iniciou) atualizarBotoesSomAmbiente(false);
-      } catch (erro) {
-        console.warn("Não foi possível iniciar o som de teste:", erro);
-        atualizarBotoesSomAmbiente(false);
-      }
-    }
-
-    function alternarControleVolume() {
-      const painel = document.getElementById("ambientVolumePanel");
-      const botao = document.getElementById("ambientVolumeButton");
-      if (!painel || !botao) return;
-      const abrir = painel.hidden;
-      painel.hidden = !abrir;
-      botao.setAttribute("aria-expanded", abrir ? "true" : "false");
-    }
-
-    function alterarVolumeSomAmbiente(valor) {
-      volumeSomAmbiente = Math.max(0, Math.min(1, Number(valor) / 100));
-      const botao = document.getElementById("ambientVolumeButton");
-      if (botao) botao.textContent = "Volume";
-    }
-
-    async function tentarReproducaoAutomatica() {
-      try {
-        const iniciou = await iniciarSomAmbiente();
-        if (iniciou) return;
-      } catch (erro) {
-        // Navegadores normalmente bloqueiam áudio audível até uma interação do usuário.
-      }
-      if (!aguardandoInteracaoSom) {
-        aguardandoInteracaoSom = true;
-        const iniciarNoPrimeiroGesto = async (evento) => {
-          if (evento && evento.isTrusted === false) return;
-          if (evento && evento.target && evento.target.closest && evento.target.closest(".ambient-player-card")) return;
-          if (intervaloSomAmbiente) {
-            document.removeEventListener("pointerdown", iniciarNoPrimeiroGesto, true);
-            document.removeEventListener("keydown", iniciarNoPrimeiroGesto, true);
-            return;
-          }
-          try {
-            const iniciou = await iniciarSomAmbiente();
-            if (iniciou) {
-              document.removeEventListener("pointerdown", iniciarNoPrimeiroGesto, true);
-              document.removeEventListener("keydown", iniciarNoPrimeiroGesto, true);
-            }
-          } catch (erro) { /* Continua tentando na próxima interação permitida. */ }
-        };
-        document.addEventListener("pointerdown", iniciarNoPrimeiroGesto, true);
-        document.addEventListener("keydown", iniciarNoPrimeiroGesto, true);
-      }
-    }
-
-    window.addEventListener("pagehide", () => {
-      if (intervaloSomAmbiente) clearInterval(intervaloSomAmbiente);
-      intervaloSomAmbiente = null;
-      if (contextoSomAmbiente && contextoSomAmbiente.state !== "closed") contextoSomAmbiente.close();
-    });
-
     /* INICIALIZAÇÃO */
 
     renderizarNavegacao();
     carregarPainel();
-    tentarReproducaoAutomatica();
   </script>
 </body>
 </html>
