@@ -48,12 +48,6 @@
 
     .dashboard { max-width: 1450px; margin: auto; }
 
-    .music-dock { display:flex; align-items:center; gap:14px; width:max-content; max-width:100%; margin:-7px 0 18px; padding:10px 12px; border:1px solid var(--border); border-radius:13px; background:var(--panel); box-shadow:0 6px 20px #0002; }
-    .music-dock-copy { min-width:105px; }
-    .music-dock-label { color:var(--theme-accent, var(--pink)); font:700 10px monospace; letter-spacing:1px; text-transform:uppercase; }
-    .music-dock-title { margin-top:4px; color:var(--muted); font-size:11px; }
-    .music-dock-frame { display:block; width:280px; height:158px; max-width:min(58vw, 280px); border:0; border-radius:9px; background:#000; }
-    @media (max-width:600px) { .music-dock { width:100%; align-items:flex-start; flex-direction:column; } .music-dock-frame { width:100%; max-width:100%; height:auto; aspect-ratio:16/9; } }
 
     .topbar {
       display: flex;
@@ -815,6 +809,9 @@
     }
     .chart-panel > .panel-header { align-items:flex-start; flex-direction:column; gap:12px; }
     .performance-header-actions { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; width:100%; }
+    .ambient-sound-button { display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); font:600 12px inherit; cursor:pointer; transition:background .2s,border-color .2s,transform .2s; white-space:nowrap; }
+    .ambient-sound-button:hover, .ambient-sound-button[aria-pressed="true"] { border-color:var(--theme-accent, var(--pink)); background:var(--theme-soft, var(--panel2)); }
+    .ambient-sound-button:active { transform:scale(.97); }
     .performance-view-toolbar { display:inline-flex; align-items:center; gap:5px; padding:3px; border:1px solid var(--border); border-radius:10px; background:var(--panel2); flex-shrink:0; }
     .performance-view-toggle.is-active { color:var(--theme-accent, var(--pink)); border-color:var(--theme-border, var(--border)); background:var(--theme-soft, #ffffff0b); }
     .performance-grid {
@@ -4332,6 +4329,7 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 <span class="refresh-icon">↻</span>
           Atualizar
         </button>
+<button type="button" class="ambient-sound-button" id="ambientSoundButton" aria-pressed="false" onclick="alternarSomAmbiente()" title="Ativar ou pausar a música de teste"><span aria-hidden="true">♫</span><span id="ambientSoundLabel">Som</span></button>
 </div>
 </header>
 <div aria-label="Navigation layout preview" class="navigation-preview">
@@ -4340,13 +4338,7 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 <button class="navigation-preview-button" data-mode="1" onclick="definirModoNavegacao(1)">Top</button>
 <button class="navigation-preview-button" data-mode="2" onclick="definirModoNavegacao(2)">Sidebar</button>
 </div>
-<section class="music-dock" aria-label="Música de fundo">
-  <div class="music-dock-copy">
-    <div class="music-dock-label">♫ Música</div>
-    <div class="music-dock-title">Faixa escolhida</div>
-  </div>
-  <iframe class="music-dock-frame" title="Player de música do YouTube" src="https://www.youtube-nocookie.com/embed/siJE6CADALM?autoplay=1&loop=1&playlist=siJE6CADALM&controls=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
-</section>
+
 <div class="dashboard-layout" id="dashboardLayout">
 <nav aria-label="Dashboard navigation" class="dashboard-tabs" id="mainNavigation"></nav>
 <main class="dashboard-main">
@@ -5546,13 +5538,10 @@ function validarSenhaViaApi(senha) {
                 Histórico cronológico · custo total de cada limitado
               </div>
             </div>
-            <div class="performance-header-actions">
-              <span class="mini-tag">PITY LOG</span>
-              ${criarGrafico(dados.grafico, s.mediaPulls).match(/<div class="performance-view-toolbar"[\s\S]*?<\/div>/)?.[0] || ""}
-            </div>
+            <span class="mini-tag">PITY LOG</span>
           </div>
 
-          ${criarGrafico(dados.grafico, s.mediaPulls).replace(/<div class="performance-view-toolbar"[\s\S]*?<\/div>/, "")}
+          ${criarGrafico(dados.grafico, s.mediaPulls)}
         </section>
 
         <div class="section-label">03 / Results & Records</div>
@@ -6366,6 +6355,63 @@ function verificarSenhaSunbringer() {
       const fim = event => { if (galleryDragPointer !== event.pointerId) return; galleryDragPointer = null; galleryDragStart = null; stage.classList.remove("dragging"); };
       stage.addEventListener("pointerup", fim); stage.addEventListener("pointercancel", fim);
     }
+
+    /* SOM AMBIENTE DE TESTE — síntese local, sem vídeo ou arquivo externo */
+    let contextoSomAmbiente = null;
+    let intervaloSomAmbiente = null;
+    let indiceNotaAmbiente = 0;
+    const notasSomAmbiente = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
+
+    function tocarNotaAmbiente() {
+      if (!contextoSomAmbiente || contextoSomAmbiente.state !== "running") return;
+      const agora = contextoSomAmbiente.currentTime;
+      const oscilador = contextoSomAmbiente.createOscillator();
+      const volume = contextoSomAmbiente.createGain();
+      oscilador.type = "sine";
+      oscilador.frequency.setValueAtTime(notasSomAmbiente[indiceNotaAmbiente % notasSomAmbiente.length], agora);
+      volume.gain.setValueAtTime(0.0001, agora);
+      volume.gain.exponentialRampToValueAtTime(0.055, agora + 0.045);
+      volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.72);
+      oscilador.connect(volume);
+      volume.connect(contextoSomAmbiente.destination);
+      oscilador.start(agora);
+      oscilador.stop(agora + 0.74);
+      indiceNotaAmbiente++;
+    }
+
+    async function alternarSomAmbiente() {
+      const botao = document.getElementById("ambientSoundButton");
+      const rotulo = document.getElementById("ambientSoundLabel");
+      if (!botao || !rotulo) return;
+      try {
+        if (intervaloSomAmbiente) {
+          clearInterval(intervaloSomAmbiente);
+          intervaloSomAmbiente = null;
+          if (contextoSomAmbiente) await contextoSomAmbiente.suspend();
+          botao.setAttribute("aria-pressed", "false");
+          rotulo.textContent = "Som";
+          return;
+        }
+        const AudioContextLocal = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextLocal) throw new Error("Áudio não suportado neste navegador.");
+        if (!contextoSomAmbiente) contextoSomAmbiente = new AudioContextLocal();
+        await contextoSomAmbiente.resume();
+        indiceNotaAmbiente = 0;
+        tocarNotaAmbiente();
+        intervaloSomAmbiente = setInterval(tocarNotaAmbiente, 520);
+        botao.setAttribute("aria-pressed", "true");
+        rotulo.textContent = "Pausar";
+      } catch (erro) {
+        console.warn("Não foi possível iniciar o som de teste:", erro);
+        rotulo.textContent = "Indisponível";
+      }
+    }
+
+    window.addEventListener("pagehide", () => {
+      if (intervaloSomAmbiente) clearInterval(intervaloSomAmbiente);
+      intervaloSomAmbiente = null;
+      if (contextoSomAmbiente && contextoSomAmbiente.state !== "closed") contextoSomAmbiente.close();
+    });
 
     /* INICIALIZAÇÃO */
 
