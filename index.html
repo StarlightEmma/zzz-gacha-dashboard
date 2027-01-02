@@ -4576,6 +4576,133 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       .dashboard-layout .overview-top-grid > * { height:auto; }
     }
 
+
+    /* v22 — correção definitiva do tema azul no histórico de personagens.
+       Substitui as regras antigas que ainda forçavam detalhes rosas na conta secundária. */
+    .dashboard-layout.secondary-view,
+    .dashboard.secondary-view {
+      --pink:#9bc8ee;
+      --pink2:#679fc9;
+      --theme-accent:#9bc8ee;
+      --theme-accent-2:#679fc9;
+      --theme-soft:#9bc8ee18;
+      --theme-border:#9bc8ee66;
+      --theme-glow:#9bc8ee2b;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-button:hover,
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-button:focus-visible {
+      color:#9bc8ee !important;
+      border-color:#9bc8ee88 !important;
+      background:#9bc8ee0d !important;
+      outline-color:#9bc8ee !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-button.active {
+      color:#9bc8ee !important;
+      background:#9bc8ee18 !important;
+      border-color:#9bc8ee77 !important;
+      box-shadow:inset 0 0 0 1px #9bc8ee12 !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel tbody tr.selected-row {
+      background:#9bc8ee18 !important;
+      outline:1px solid #9bc8ee66 !important;
+      outline-offset:-1px;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel tbody tr:hover:not(.selected-row) {
+      background:#9bc8ee0b !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .history-avatar {
+      border-color:#9bc8ee66 !important;
+      color:#9bc8ee !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .history-avatar .bar-fallback {
+      color:#9bc8ee !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .pink,
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-count,
+    .dashboard-layout.secondary-view #conteudo .history-panel .history-character-name {
+      --pink:#9bc8ee;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .pink {
+      color:#9bc8ee !important;
+    }
+
+    /* v22 — banners usam os recortes horizontais reais do Mindscape Cinema.
+       A imagem ocupa uma faixa ampla à direita; o gradiente preserva a leitura à esquerda. */
+    .dashboard-layout .account-heading-banner {
+      position:absolute !important;
+      z-index:0 !important;
+      inset:0 !important;
+      overflow:hidden !important;
+      opacity:1 !important;
+      pointer-events:none !important;
+    }
+    .dashboard-layout .account-heading-banner img {
+      position:absolute !important;
+      top:-20% !important;
+      right:-1% !important;
+      left:auto !important;
+      width:min(76%,900px) !important;
+      height:140% !important;
+      object-fit:contain !important;
+      object-position:right center !important;
+      border:0 !important;
+      border-radius:0 !important;
+      clip-path:none !important;
+      opacity:.88 !important;
+      filter:drop-shadow(0 8px 20px #0008) saturate(.96) !important;
+      transform:none !important;
+    }
+    .dashboard-layout .account-heading-banner::after {
+      content:"" !important;
+      position:absolute !important;
+      inset:0 !important;
+      background:
+        linear-gradient(90deg,
+          #1c1d22 0%,
+          #1c1d22f5 22%,
+          #1c1d22d9 39%,
+          #1c1d2278 56%,
+          #1c1d2220 78%,
+          #1c1d2208 100%),
+        linear-gradient(0deg,#17181dcc 0%,#17181d30 38%,#17181d18 100%) !important;
+      pointer-events:none !important;
+    }
+    .dashboard-layout.secondary-view .account-heading-banner::after {
+      background:
+        linear-gradient(90deg,
+          #17212c 0%,
+          #17212cf5 22%,
+          #17212cd9 39%,
+          #17212c78 56%,
+          #17212c20 78%,
+          #17212c08 100%),
+        linear-gradient(0deg,#141d27dd 0%,#141d2730 38%,#141d2718 100%) !important;
+    }
+    .dashboard-layout .account-heading-main {
+      position:relative !important;
+      z-index:2 !important;
+    }
+    @media (max-width:700px) {
+      .dashboard-layout .account-heading-banner img {
+        top:-5% !important;
+        right:-5% !important;
+        width:100% !important;
+        height:110% !important;
+        object-fit:contain !important;
+        object-position:right bottom !important;
+        opacity:.55 !important;
+      }
+      .dashboard-layout .account-heading-banner::after {
+        background:
+          linear-gradient(90deg,#1c1d22f5 0%,#1c1d22d9 34%,#1c1d2278 68%,#1c1d2230 100%),
+          linear-gradient(0deg,#17181dcc 0%,transparent 70%) !important;
+      }
+      .dashboard-layout.secondary-view .account-heading-banner::after {
+        background:
+          linear-gradient(90deg,#17212cf5 0%,#17212cd9 34%,#17212c78 68%,#17212c30 100%),
+          linear-gradient(0deg,#141d27dd 0%,transparent 70%) !important;
+      }
+    }
 </style>
 </head>
 <body>
@@ -4984,9 +5111,10 @@ const iconesPersonagens = {
         };
         const totalBuscas = Number(resumo.signalSearches || 0);
         const totalSRanks = Number(resumo.sRankSignals || 0);
+        // Artes horizontais transparentes de Mindscape Cinema (não são retratos/ícones).
         const bannerPersonagem = secundaria
-          ? "https://pack.skowt.cc/asset/01a11fb6-6221-779e-991b-bb5fe2a288dd-preview.webp"
-          : "https://pack.skowt.cc/asset/01983921-64e3-7060-8a6a-6b02e127ac67-preview.webp";
+          ? "https://i.gachabase.net/EYVHy--X6tXK71YawLKQo-zxDiXYZbsJ0C9aU_WUlZI/q%3A50/f%3Awebp/plain/zzz/assets/ecf603da67aed7a56539021c77e55096.png"
+          : "https://i.gachabase.net/elLnbR2CxVCBpURon2jWwD_Pk5kRCBObrvCBy2vRvmI/q%3A50/f%3Awebp/plain/zzz/assets/1099fc19feb46dedd01d953c87dd13f3.png";
         heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
