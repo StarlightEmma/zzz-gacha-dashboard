@@ -1726,10 +1726,6 @@
     .account-heading-label::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--pink); box-shadow:0 0 10px #e9a5c2; }
     .account-heading-name { margin-top:8px; font-size:clamp(19px,2.2vw,25px); font-weight:680; letter-spacing:.2px; overflow-wrap:anywhere; }
     .account-heading-uid { color:#aaa3b2; font:11px monospace; margin-top:8px; display:flex; align-items:center; gap:8px; }
-    .account-heading-stats { display:flex; flex-wrap:wrap; align-items:center; gap:20px; margin-top:15px; }
-    .account-heading-stat { display:flex; flex-direction:column; gap:4px; min-width:112px; }
-    .account-heading-stat-label { color:#aaa3b2; font:9px monospace; letter-spacing:1.1px; text-transform:uppercase; }
-    .account-heading-stat-value { color:#f1edf4; font:600 17px/1.1 monospace; font-variant-numeric:tabular-nums; }
     .account-heading-index { flex:0 0 auto; color:#e9a5c233; font:700 42px/1 monospace; letter-spacing:-4px; user-select:none; }
     .account-heading-art { position:absolute; z-index:0; top:-24%; left:50%; transform:translateX(-50%); width:290px; height:190%; overflow:hidden; display:flex; align-items:flex-start; justify-content:center; pointer-events:none; opacity:.76; }
     .account-heading-art::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#191920 0%,#19192055 18%,transparent 42%,transparent 58%,#19192055 82%,#191920 100%),linear-gradient(0deg,#191920aa 0%,#19192022 24%,transparent 72%,#19192055 100%); }
@@ -4402,6 +4398,7 @@ const iconesPersonagens = {
     let dadosDashboardAtual = null;
     let filtroHistoricoAtual = "todos";
     let paginaDashboardAtual = "characters";
+    let ultimaPaginaRegistrosDashboard = "characters";
     let filtroHistoricoEnginesAtual = "todos";
     let contaAtual = "main";
     let modoNavegacaoAtual = 3;
@@ -4416,23 +4413,29 @@ const iconesPersonagens = {
     function rotuloConta(chave) { return chave === "main" ? "Main Account" : "Secondary Account"; }
 
     function definirModoNavegacao(modo) {
+      const posicaoRolagem = window.scrollY || document.documentElement.scrollTop || 0;
       modoNavegacaoAtual = [1,2,3].includes(Number(modo)) ? Number(modo) : 3;
       document.querySelectorAll(".navigation-preview-button").forEach(botao => {
         botao.classList.toggle("active", Number(botao.dataset.mode) === modoNavegacaoAtual);
       });
       renderizarNavegacao();
+      window.requestAnimationFrame(() => window.scrollTo(0, posicaoRolagem));
     }
 
     function selecionarConta(conta) {
       contaAtual = conta === "secondary" ? "secondary" : "main";
-      // Ao sair da Gallery, volta para Agent Records; entre contas, mantém a aba atual.
-      if (paginaDashboardAtual === "gallery") paginaDashboardAtual = "characters";
+      // A aba de registros permanece selecionada ao alternar entre contas.
+      // Se a Gallery estiver aberta, retorna à última aba de registros utilizada.
+      if (paginaDashboardAtual === "gallery") {
+        paginaDashboardAtual = ultimaPaginaRegistrosDashboard || "characters";
+      }
       renderizarNavegacao();
       renderizarContaAtual();
     }
 
     function alternarPaginaDashboard(pagina) {
       paginaDashboardAtual = pagina === "engines" ? "engines" : "characters";
+      ultimaPaginaRegistrosDashboard = paginaDashboardAtual;
       renderizarNavegacao();
       renderizarContaAtual();
     }
@@ -4486,6 +4489,7 @@ const iconesPersonagens = {
     function selecionarDestino(conta,pagina) {
       contaAtual = conta;
       paginaDashboardAtual = pagina;
+      ultimaPaginaRegistrosDashboard = paginaDashboardAtual;
       renderizarNavegacao();
       renderizarContaAtual();
     }
@@ -4546,8 +4550,7 @@ const iconesPersonagens = {
         const secundaria = contaAtual === "secondary";
         heading.classList.toggle("secondary-account", secundaria);
         const nomePerfil = String(perfil.nome || rotuloConta(contaAtual)).replace(/^nome\s*[:：]\s*/i, "");
-        const resumo = dadosDashboardAtual?.[contaAtual]?.resumo || {};
-        heading.innerHTML = `<div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><span class="account-heading-stat-label">Signal Searches</span><span class="account-heading-stat-value">${formatarNumero(resumo.signalSearches || 0)}</span></div><div class="account-heading-stat"><span class="account-heading-stat-label">S-Rank Signals</span><span class="account-heading-stat-value">${formatarNumero(resumo.sRankSignals || 0)}</span></div></div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
+        heading.innerHTML = `<div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
       engines.style.display = !isGallery && paginaDashboardAtual === "engines" ? "" : "none";
@@ -4885,53 +4888,100 @@ const iconesPersonagens = {
       });
     }
 
-    function validarSenhaViaApi(senha) {
-      return new Promise((resolve, reject) => {
-        const requestId = "zzz_" + Date.now() + "_" + (++zzzJsonpCounter);
-        const iframe = document.createElement("iframe");
-        iframe.name = "zzzPasswordFrame_" + requestId;
-        iframe.style.display = "none";
-        iframe.setAttribute("aria-hidden", "true");
-        const form = document.createElement("form");
-        form.method = "POST";
-        form.action = ZZZ_APPS_SCRIPT_URL;
-        form.target = iframe.name;
-        form.style.display = "none";
-        const campos = { action: "validatePassword", senha: senha, requestId: requestId };
-        Object.keys(campos).forEach(nome => {
-          const campo = document.createElement("input");
-          campo.type = "hidden";
-          campo.name = nome;
-          campo.value = campos[nome];
-          form.appendChild(campo);
-        });
-        let concluido = false;
-        const limpar = () => {
-          window.removeEventListener("message", receberMensagem);
-          clearTimeout(temporizador);
-          form.remove();
-          iframe.remove();
-        };
-        const finalizar = (erro, resultado) => {
-          if (concluido) return;
-          concluido = true;
-          limpar();
-          if (erro) reject(erro); else resolve(resultado);
-        };
-        const receberMensagem = evento => {
-          if (evento.source !== iframe.contentWindow) return;
-          const mensagem = evento.data;
-          if (!mensagem || mensagem.type !== "ZZZ_EASTER_EGG_RESULT" || mensagem.requestId !== requestId) return;
-          if (mensagem.error) finalizar(new Error(mensagem.error));
-          else finalizar(null, mensagem.result);
-        };
-        window.addEventListener("message", receberMensagem);
-        const temporizador = setTimeout(() => finalizar(new Error("A validação da senha demorou demais. Tente novamente.")), 20000);
-        document.body.appendChild(iframe);
-        document.body.appendChild(form);
-        form.submit();
-      });
+    
+function validarSenhaViaApi(senha) {
+  return new Promise((resolve, reject) => {
+    const valoresAleatorios = new Uint32Array(4);
+
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(valoresAleatorios);
+    } else {
+      for (let i = 0; i < valoresAleatorios.length; i++) {
+        valoresAleatorios[i] = Math.floor(Math.random() * 4294967296);
+      }
     }
+
+    const nonce = Array.from(valoresAleatorios)
+      .map(valor => valor.toString(36))
+      .join("_");
+
+    const requestId = "zzz_" + Date.now() + "_" + nonce;
+
+    const iframe = document.createElement("iframe");
+    iframe.name = "zzzPasswordFrame_" + requestId;
+    iframe.style.display = "none";
+    iframe.setAttribute("aria-hidden", "true");
+
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = ZZZ_APPS_SCRIPT_URL;
+    form.target = iframe.name;
+    form.style.display = "none";
+
+    const campos = {
+      action: "validatePassword",
+      senha: senha,
+      requestId: requestId
+    };
+
+    Object.keys(campos).forEach(nome => {
+      const campo = document.createElement("input");
+      campo.type = "hidden";
+      campo.name = nome;
+      campo.value = campos[nome];
+      form.appendChild(campo);
+    });
+
+    let concluido = false;
+
+    const limpar = () => {
+      window.removeEventListener("message", receberMensagem);
+      clearTimeout(temporizador);
+      form.remove();
+      iframe.remove();
+    };
+
+    const finalizar = (erro, resultado) => {
+      if (concluido) return;
+      concluido = true;
+      limpar();
+
+      if (erro) reject(erro);
+      else resolve(resultado);
+    };
+
+    const receberMensagem = evento => {
+      const mensagem = evento.data;
+
+      if (
+        !mensagem ||
+        mensagem.type !== "ZZZ_EASTER_EGG_RESULT" ||
+        mensagem.requestId !== requestId
+      ) {
+        return;
+      }
+
+      if (mensagem.error) {
+        finalizar(new Error(mensagem.error));
+      } else {
+        finalizar(null, mensagem.result);
+      }
+    };
+
+    window.addEventListener("message", receberMensagem);
+
+    const temporizador = setTimeout(() => {
+      finalizar(
+        new Error("A validação da senha demorou demais. Tente novamente.")
+      );
+    }, 20000);
+
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
+    form.submit();
+  });
+}
+
 
     function recarregarDashboard() {
       carregarPainel();
@@ -5918,41 +5968,36 @@ const iconesPersonagens = {
       if (agora - ultimoCliqueSonoro < .055) return;
       ultimoCliqueSonoro = agora;
 
-      // Toque suave e arredondado, com um brilho curto e discreto.
+      // Clique tátil mais presente, mas ainda curto e discreto.
       const master = ctx.createGain();
       master.gain.setValueAtTime(.0001, agora);
-      master.gain.exponentialRampToValueAtTime(.20, agora + .008);
-      master.gain.exponentialRampToValueAtTime(.0001, agora + .105);
+      master.gain.exponentialRampToValueAtTime(.48, agora + .006);
+      master.gain.exponentialRampToValueAtTime(.0001, agora + .16);
       master.connect(ctx.destination);
 
-      const corpo = ctx.createOscillator();
-      const corpoGain = ctx.createGain();
-      const filtro = ctx.createBiquadFilter();
-      corpo.type = "sine";
-      corpo.frequency.setValueAtTime(620, agora);
-      corpo.frequency.exponentialRampToValueAtTime(470, agora + .085);
-      filtro.type = "lowpass";
-      filtro.frequency.setValueAtTime(1500, agora);
-      corpoGain.gain.setValueAtTime(.0001, agora);
-      corpoGain.gain.exponentialRampToValueAtTime(.34, agora + .006);
-      corpoGain.gain.exponentialRampToValueAtTime(.0001, agora + .095);
-      corpo.connect(filtro);
-      filtro.connect(corpoGain);
-      corpoGain.connect(master);
-      corpo.start(agora);
-      corpo.stop(agora + .10);
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      const bodyFilter = ctx.createBiquadFilter();
+      body.type = "triangle";
+      body.frequency.setValueAtTime(390, agora);
+      body.frequency.exponentialRampToValueAtTime(230, agora + .105);
+      bodyFilter.type = "lowpass"; bodyFilter.frequency.setValueAtTime(1150, agora);
+      bodyGain.gain.setValueAtTime(.0001, agora);
+      bodyGain.gain.exponentialRampToValueAtTime(.42, agora + .008);
+      bodyGain.gain.exponentialRampToValueAtTime(.0001, agora + .13);
+      body.connect(bodyFilter); bodyFilter.connect(bodyGain); bodyGain.connect(master);
+      body.start(agora); body.stop(agora + .14);
 
-      const brilho = ctx.createOscillator();
-      const brilhoGain = ctx.createGain();
-      brilho.type = "sine";
-      brilho.frequency.setValueAtTime(1046.5, agora + .006);
-      brilhoGain.gain.setValueAtTime(.0001, agora + .006);
-      brilhoGain.gain.exponentialRampToValueAtTime(.075, agora + .014);
-      brilhoGain.gain.exponentialRampToValueAtTime(.0001, agora + .075);
-      brilho.connect(brilhoGain);
-      brilhoGain.connect(master);
-      brilho.start(agora + .006);
-      brilho.stop(agora + .08);
+      const accent = ctx.createOscillator();
+      const accentGain = ctx.createGain();
+      accent.type = "sine";
+      accent.frequency.setValueAtTime(880, agora + .008);
+      accent.frequency.exponentialRampToValueAtTime(620, agora + .10);
+      accentGain.gain.setValueAtTime(.0001, agora + .008);
+      accentGain.gain.exponentialRampToValueAtTime(.13, agora + .018);
+      accentGain.gain.exponentialRampToValueAtTime(.0001, agora + .12);
+      accent.connect(accentGain); accentGain.connect(master);
+      accent.start(agora + .008); accent.stop(agora + .13);
     }
 
     document.addEventListener("click", event => {
@@ -6005,55 +6050,109 @@ const iconesPersonagens = {
       sparkle.start(t + .09); sparkle.stop(t + .5);
     }
 
-    function verificarSenhaSunbringer() {
-      const input = document.getElementById("sunbringerPasswordInput");
-      const erro = document.getElementById("sunbringerPasswordError");
+    
+function verificarSenhaSunbringer() {
+  const input = document.getElementById("sunbringerPasswordInput");
+  const erro = document.getElementById("sunbringerPasswordError");
 
-      if (!input || !erro) return;
+  if (!input || !erro) return;
 
-      const senhaDigitada = input.value;
-      prepararSomDesbloqueioGaleria();
-      input.disabled = true;
-      validarSenhaViaApi(senhaDigitada)
-        .then(resultado => {
-          input.disabled = false;
-          const valida = resultado;
-          if (resultado && resultado.valid === true) {
-            fecharSenhaSunbringer();
-            galeriaPrivadaDesbloqueada = true;
-            imagensGaleriaPrivada = Array.isArray(resultado.images) ? resultado.images : [];
-            const galeria = document.getElementById("galleryConteudo");
-            const abaPrivada = document.getElementById("privateGalleryTab");
-            if (abaPrivada) {
-              const icone = abaPrivada.querySelector(".private-lock-icon");
-              const legenda = abaPrivada.querySelector(".gallery-switch-copy small");
-              if (icone) icone.textContent = "🔓";
-              if (legenda) legenda.textContent = "Personal collection";
-              abaPrivada.setAttribute("aria-label", "Private collection");
-              abaPrivada.classList.add("unlocked");
-              abaPrivada.removeAttribute("aria-disabled");
-            }
-            if (galleryUnlockSoundEnabled) tocarSomDesbloqueioGaleria();
-            configurarDesempenhoParticulasGaleria();
-            selecionarAbaGaleria("private");
-            if (galeria && galeria.style.display !== "none") atualizarGaleriaPublica();
+  const senhaDigitada = input.value;
+
+  prepararSomDesbloqueioGaleria();
+  input.disabled = true;
+  erro.textContent = "";
+
+  validarSenhaViaApi(senhaDigitada)
+    .then(resultado => {
+      input.disabled = false;
+
+      if (resultado && resultado.locked === true) {
+        const segundos = Math.max(
+          1,
+          Number(resultado.remainingSeconds) || 60
+        );
+
+        input.disabled = true;
+        erro.textContent = `Too many incorrect attempts. Try again in ${segundos}s.`;
+
+        let restante = segundos;
+
+        const intervalo = setInterval(() => {
+          restante--;
+
+          if (restante <= 0) {
+            clearInterval(intervalo);
+            input.disabled = false;
+            erro.textContent = "You can try again now.";
+            input.focus();
             return;
           }
-          erro.textContent = "Incorrect password.";
-          if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
-          input.value = "";
-          input.focus();
-          input.animate([
-            { transform: "translateX(0)" }, { transform: "translateX(-5px)" },
-            { transform: "translateX(5px)" }, { transform: "translateX(-3px)" },
-            { transform: "translateX(0)" }
-          ], { duration: 250 });
-        })
-        .catch(() => {
-          input.disabled = false;
-          erro.textContent = "Unable to validate password. Please try again.";
-        });
-    }
+
+          erro.textContent =
+            `Too many incorrect attempts. Try again in ${restante}s.`;
+        }, 1000);
+
+        if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
+        return;
+      }
+
+      if (resultado && resultado.valid === true) {
+        fecharSenhaSunbringer();
+        galeriaPrivadaDesbloqueada = true;
+        imagensGaleriaPrivada = Array.isArray(resultado.images)
+          ? resultado.images
+          : [];
+
+        const galeria = document.getElementById("galleryConteudo");
+        const abaPrivada = document.getElementById("privateGalleryTab");
+
+        if (abaPrivada) {
+          const icone = abaPrivada.querySelector(".private-lock-icon");
+          const legenda = abaPrivada.querySelector(".gallery-switch-copy small");
+
+          if (icone) icone.textContent = "🔓";
+          if (legenda) legenda.textContent = "Personal collection";
+
+          abaPrivada.setAttribute("aria-label", "Private collection");
+          abaPrivada.classList.add("unlocked");
+          abaPrivada.removeAttribute("aria-disabled");
+        }
+
+        if (galleryUnlockSoundEnabled) tocarSomDesbloqueioGaleria();
+
+        configurarDesempenhoParticulasGaleria();
+        selecionarAbaGaleria("private");
+
+        if (galeria && galeria.style.display !== "none") {
+          atualizarGaleriaPublica();
+        }
+
+        return;
+      }
+
+      erro.textContent = "Incorrect password.";
+
+      if (galleryUnlockSoundEnabled) tocarSomCadeadoPreso();
+
+      input.value = "";
+      input.focus();
+
+      input.animate([
+        { transform: "translateX(0)" },
+        { transform: "translateX(-5px)" },
+        { transform: "translateX(5px)" },
+        { transform: "translateX(-3px)" },
+        { transform: "translateX(0)" }
+      ], { duration: 250 });
+    })
+    .catch(falha => {
+      input.disabled = false;
+      erro.textContent = falha && falha.message
+        ? "Validation error: " + falha.message
+        : "Unable to validate password. Please try again.";
+    });
+}
 
     /*
       Abre uma ou várias imagens no visualizador.
