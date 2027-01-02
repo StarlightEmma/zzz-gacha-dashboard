@@ -4149,6 +4149,53 @@
       .gallery-tabs-count { display:none !important; }
     }
 
+
+/* v30 — acentos explícitos por conta, aplicados no layout real. */
+#dashboardLayout:not(.secondary-view):not(.gallery-view) {
+  --theme-accent:#e78ab6;
+  --theme-accent-2:#c96d98;
+  --theme-soft:#e78ab626;
+  --theme-border:#e78ab68a;
+  --theme-glow:#e78ab644;
+}
+#dashboardLayout.secondary-view {
+  --theme-accent:#78b9e8;
+  --theme-accent-2:#4f91c4;
+  --theme-soft:#78b9e826;
+  --theme-border:#78b9e88a;
+  --theme-glow:#78b9e844;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle.is-active {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-accent) !important;
+  background:color-mix(in srgb,var(--theme-accent) 28%,#1c1d23) !important;
+  box-shadow:inset 0 0 0 1px var(--theme-border),0 0 10px var(--theme-glow) !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:hover,
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:focus-visible {
+  color:#17171b !important;
+  border-color:var(--theme-accent) !important;
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px var(--theme-glow),0 0 16px var(--theme-glow) !important;
+}
+#dashboardLayout:not(.gallery-view) .account-card-download {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+}
+#dashboardLayout:not(.gallery-view) .account-card-download:hover,
+#dashboardLayout:not(.gallery-view) .account-card-download:focus-visible {
+  color:#17171b !important;
+  border-color:var(--theme-accent) !important;
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px var(--theme-glow),0 0 16px var(--theme-glow) !important;
+}
+
 </style>
 <style id="gallery-rebuild-final">
 /* Gallery rebuilt: retain the dashboard's masonry image presentation and existing private-gallery logic. */
@@ -4805,7 +4852,7 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       .account-card-download { top:9px; right:9px; width:32px; height:32px; }
     }
 
-/* v29 — controles usam a cor de destaque da conta de forma visível. */
+/* v30 — controles usam a cor de destaque da conta de forma visível. */
 .dashboard-layout .performance-view-toolbar .performance-view-toggle,
 .dashboard .performance-view-toolbar .performance-view-toggle {
   background:var(--panel) !important;
@@ -5280,6 +5327,63 @@ const iconesPersonagens = {
       return html2CanvasCarregamento;
     }
 
+
+    async function capturarCardComSvgNativo(elemento) {
+      const clone = elemento.cloneNode(true);
+      clone.querySelectorAll(".account-card-download").forEach(no => no.remove());
+
+      const originais = [elemento, ...elemento.querySelectorAll("*")];
+      const clones = [clone, ...clone.querySelectorAll("*")];
+      originais.forEach((original, indice) => {
+        const copia = clones[indice];
+        if (!copia) return;
+        const estilo = getComputedStyle(original);
+        let css = "";
+        for (let i = 0; i < estilo.length; i++) {
+          const propriedade = estilo[i];
+          css += `${propriedade}:${estilo.getPropertyValue(propriedade)};`;
+        }
+        copia.setAttribute("style", css);
+        if (original instanceof HTMLImageElement && copia instanceof HTMLImageElement) {
+          copia.src = original.currentSrc || original.src;
+          copia.removeAttribute("srcset");
+        }
+      });
+
+      const largura = Math.ceil(elemento.getBoundingClientRect().width);
+      const altura = Math.ceil(elemento.getBoundingClientRect().height);
+      if (!largura || !altura) throw new Error("Dimensões do card inválidas.");
+
+      clone.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+      clone.style.width = `${largura}px`;
+      clone.style.height = `${altura}px`;
+      clone.style.margin = "0";
+      const markup = new XMLSerializer().serializeToString(clone);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${largura * 2}" height="${altura * 2}" viewBox="0 0 ${largura} ${altura}"><foreignObject x="0" y="0" width="${largura}" height="${altura}">${markup}</foreignObject></svg>`;
+      const blobSvg = new Blob([svg], {type:"image/svg+xml;charset=utf-8"});
+      const urlSvg = URL.createObjectURL(blobSvg);
+      try {
+        const imagem = new Image();
+        imagem.decoding = "async";
+        await new Promise((resolve, reject) => {
+          imagem.onload = resolve;
+          imagem.onerror = () => reject(new Error("O navegador não conseguiu renderizar a captura SVG."));
+          imagem.src = urlSvg;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = largura * 2;
+        canvas.height = altura * 2;
+        const contexto = canvas.getContext("2d");
+        if (!contexto) throw new Error("Canvas indisponível.");
+        contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+        return await new Promise((resolve, reject) => {
+          canvas.toBlob(resultado => resultado ? resolve(resultado) : reject(new Error("Falha ao gerar PNG.")), "image/png");
+        });
+      } finally {
+        URL.revokeObjectURL(urlSvg);
+      }
+    }
+
     async function baixarCardContaComoImagem() {
       const heading = document.getElementById("accountHeading");
       if (!heading || !heading.isConnected || heading.hidden || getComputedStyle(heading).display === "none") {
@@ -5292,7 +5396,6 @@ const iconesPersonagens = {
       if (botao) botao.disabled = true;
 
       try {
-        const capturarElemento = await carregarHtml2Canvas();
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
         // Aguarda as artes já presentes no próprio card antes de capturar seu layout real.
@@ -5308,25 +5411,32 @@ const iconesPersonagens = {
           });
         }));
 
-        const canvas = await capturarElemento(heading, {
-          scale:2,
-          useCORS:true,
-          allowTaint:false,
-          backgroundColor:null,
-          logging:false,
-          imageTimeout:20000,
-          ignoreElements: elemento => elemento.classList?.contains("account-card-download"),
-          scrollX:0,
-          scrollY:0
-        });
+        let blob;
+        try {
+          const capturarElemento = await carregarHtml2Canvas();
+          const canvas = await capturarElemento(heading, {
+            scale:2,
+            useCORS:true,
+            allowTaint:false,
+            backgroundColor:null,
+            logging:false,
+            imageTimeout:20000,
+            ignoreElements: elemento => elemento.classList?.contains("account-card-download"),
+            scrollX:0,
+            scrollY:0
+          });
+          blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(resultado => resultado ? resolve(resultado) : reject(new Error("Falha ao gerar PNG.")), "image/png");
+          });
+        } catch (erroBiblioteca) {
+          console.warn("html2canvas indisponível; tentando captura SVG nativa:", erroBiblioteca);
+          blob = await capturarCardComSvgNativo(heading);
+        }
 
         const nomeArquivo = contaAtual === "secondary"
           ? "zzz-conta-secundaria-card.png"
           : "zzz-conta-principal-card.png";
 
-        const blob = await new Promise((resolve, reject) => {
-          canvas.toBlob(resultado => resultado ? resolve(resultado) : reject(new Error("Falha ao gerar PNG.")), "image/png");
-        });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.download = nomeArquivo;
