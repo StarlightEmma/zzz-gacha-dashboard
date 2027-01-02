@@ -4302,11 +4302,12 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
   color:#e6a0a5 !important;
 }
 
-    /* v13 — composição dos cards de conta com banner de personagem. */
+    /* v14 — banners mais visíveis e estatísticas alinhadas em uma grade uniforme. */
     .account-heading {
       align-items:flex-start !important;
-      min-height:166px;
+      min-height:178px;
       padding:20px 24px !important;
+      isolation:isolate;
       background:linear-gradient(105deg,#242329 0%,#202127 54%,#1b1d23 100%) !important;
     }
     .account-heading-banner {
@@ -4315,29 +4316,30 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       inset:0;
       overflow:hidden;
       pointer-events:none;
-      opacity:.9;
+      opacity:1;
     }
     .account-heading-banner img {
       position:absolute;
-      inset:-24% -2% -30% auto;
-      width:min(54%,520px);
-      height:155%;
-      object-fit:cover;
-      object-position:center 28%;
-      filter:blur(7px) saturate(.82);
-      opacity:.48;
-      transform:scale(1.08);
+      top:-18%;
+      right:1%;
+      width:min(62%,560px);
+      height:138%;
+      object-fit:contain;
+      object-position:center bottom;
+      filter:blur(1.2px) saturate(.94);
+      opacity:.76;
+      transform:scale(1.04);
     }
     .account-heading-banner::after {
       content:"";
       position:absolute;
       inset:0;
-      background:linear-gradient(90deg,#1c1d22 0%,#1c1d22e8 30%,#1c1d2288 58%,#1c1d22b8 100%),
-                 linear-gradient(0deg,#17181d 0%,transparent 60%,#17181d55 100%);
+      background:linear-gradient(90deg,#1c1d22 0%,#1c1d22ed 27%,#1c1d22a8 48%,#1c1d2240 72%,#1c1d2260 100%),
+                 linear-gradient(0deg,#17181d88 0%,transparent 46%,#17181d22 100%);
     }
     .dashboard-layout.secondary-view .account-heading-banner::after {
-      background:linear-gradient(90deg,#1b2027 0%,#1b2027e8 30%,#1b202788 58%,#1b2027b8 100%),
-                 linear-gradient(0deg,#171c22 0%,transparent 60%,#171c2255 100%);
+      background:linear-gradient(90deg,#1b2027 0%,#1b2027ed 27%,#1b2027a8 48%,#1b202740 72%,#1b202760 100%),
+                 linear-gradient(0deg,#171c2288 0%,transparent 46%,#171c2222 100%);
     }
     .account-heading-main {
       display:flex;
@@ -4348,31 +4350,50 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       z-index:2;
     }
     .account-heading-stats {
-      display:flex;
-      justify-content:flex-start;
+      display:grid !important;
+      grid-template-columns:repeat(2,minmax(158px,184px));
+      justify-content:start;
       align-items:stretch;
-      flex-wrap:wrap;
-      gap:8px;
+      gap:9px;
       width:auto;
-      margin:14px 0 0 !important;
+      margin:13px 0 0 !important;
       flex:0 1 auto;
     }
     .account-heading-stat {
-      min-width:150px;
-      padding:8px 11px;
-      background:#111318a8;
-      border:1px solid #ffffff20;
-      backdrop-filter:blur(8px);
+      display:flex;
+      min-width:0;
+      min-height:62px;
+      flex-direction:column;
+      justify-content:space-between;
+      padding:9px 12px;
+      background:#111318bd;
+      border:1px solid #ffffff26;
+      border-radius:9px;
+      backdrop-filter:blur(7px);
+      box-sizing:border-box;
     }
-    .account-heading-stat-label { color:#d0cbd3; }
-    .account-heading-stat-value { font-size:21px; }
+    .account-heading-stat-label {
+      min-height:25px;
+      color:#ded9e1;
+      font:9px/1.35 monospace;
+      letter-spacing:.65px;
+      text-transform:uppercase;
+    }
+    .account-heading-stat-value {
+      margin-top:5px;
+      font-size:21px;
+      line-height:1;
+      font-variant-numeric:tabular-nums;
+    }
     .account-heading-index { position:relative; z-index:2; align-self:flex-start; }
     .overview-records-grid { margin:0 0 15px !important; }
     @media (max-width:700px) {
       .account-heading { min-height:0; }
-      .account-heading-stats { width:100%; }
-      .account-heading-stat { min-width:0; flex:1 1 145px; }
-      .account-heading-banner img { width:75%; opacity:.38; }
+      .account-heading-stats { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .account-heading-stat { min-width:0; }
+      .account-heading-banner img { right:-8%; width:78%; height:125%; opacity:.66; }
+      .account-heading-banner::after { background:linear-gradient(90deg,#1c1d22 0%,#1c1d22e8 36%,#1c1d2266 72%,#1c1d2244 100%); }
+      .dashboard-layout.secondary-view .account-heading-banner::after { background:linear-gradient(90deg,#1b2027 0%,#1b2027e8 36%,#1b202766 72%,#1b202744 100%); }
     }
 </style>
 </head>
@@ -4782,7 +4803,7 @@ const iconesPersonagens = {
         };
         const totalBuscas = Number(resumo.signalSearches || 0);
         const totalSRanks = Number(resumo.sRankSignals || 0);
-        const bannerPersonagem = secundaria ? iconesPersonagens["astra yao"] : iconesPersonagens["miyabi"];
+        const bannerPersonagem = secundaria ? iconesPersonagens["remielle"] : iconesPersonagens["phoenix"];
         heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div><div class="account-heading-emblem ${secundaria ? "secondary-emblem" : "main-emblem"}" aria-hidden="true"><span>${secundaria ? "◇" : "✦"}</span></div><div class="account-heading-index" aria-hidden="true">${secundaria ? "02" : "01"}</div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
