@@ -807,11 +807,26 @@
       background: var(--theme-soft, #ffffff0b);
       outline: none;
     }
-    .chart-panel > .panel-header { align-items:flex-start; flex-direction:column; gap:12px; }
+    .chart-panel > .panel-header { align-items:center; flex-direction:row; justify-content:space-between; gap:12px; }
     .performance-header-actions { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; width:100%; }
-    .ambient-sound-button { display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); font:600 12px inherit; cursor:pointer; transition:background .2s,border-color .2s,transform .2s; white-space:nowrap; }
-    .ambient-sound-button:hover, .ambient-sound-button[aria-pressed="true"] { border-color:var(--theme-accent, var(--pink)); background:var(--theme-soft, var(--panel2)); }
-    .ambient-sound-button:active { transform:scale(.97); }
+    .ambient-audio-controls { display:inline-flex; align-items:center; gap:6px; }
+    .ambient-audio-button {
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      min-height:29px; padding:6px 9px; color:var(--pink); background:#e9a5c211;
+      border:1px solid #e9a5c238; border-radius:7px; font-family:inherit;
+      font-size:11px; line-height:1; cursor:pointer; white-space:nowrap;
+      transition:background .2s ease,border-color .2s ease,transform .2s ease;
+    }
+    .ambient-audio-button:hover, .ambient-audio-button[aria-pressed="true"] { background:#e9a5c225; border-color:#e9a5c277; }
+    .ambient-audio-button:active { transform:translateY(1px); }
+    .ambient-volume-wrap { position:relative; display:inline-flex; align-items:center; }
+    .ambient-volume-slider {
+      position:absolute; z-index:20; right:0; top:calc(100% + 9px); width:116px;
+      padding:9px 10px; border:1px solid var(--border); border-radius:8px;
+      background:var(--panel); box-shadow:0 8px 24px #0005;
+    }
+    .ambient-volume-slider[hidden] { display:none; }
+    .ambient-volume-slider input { width:100%; accent-color:var(--pink); display:block; }
     .performance-view-toolbar { display:inline-flex; align-items:center; gap:5px; padding:3px; border:1px solid var(--border); border-radius:10px; background:var(--panel2); flex-shrink:0; }
     .performance-view-toggle.is-active { color:var(--theme-accent, var(--pink)); border-color:var(--theme-border, var(--border)); background:var(--theme-soft, #ffffff0b); }
     .performance-grid {
@@ -4329,7 +4344,13 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 <span class="refresh-icon">↻</span>
           Atualizar
         </button>
-<button type="button" class="ambient-sound-button" id="ambientSoundButton" aria-pressed="false" onclick="alternarSomAmbiente()" title="Ativar ou pausar a música de teste"><span aria-hidden="true">♫</span><span id="ambientSoundLabel">Som</span></button>
+<div class="ambient-audio-controls" aria-label="Controles de música ambiente">
+  <div class="ambient-volume-wrap">
+    <button type="button" class="ambient-audio-button" id="ambientVolumeButton" aria-expanded="false" aria-label="Ajustar volume" onclick="alternarControleVolume()" title="Volume">🔊</button>
+    <div class="ambient-volume-slider" id="ambientVolumePanel" hidden><input id="ambientVolumeSlider" type="range" min="0" max="100" value="35" aria-label="Volume da música" oninput="alterarVolumeSomAmbiente(this.value)"></div>
+  </div>
+  <button type="button" class="ambient-audio-button" id="ambientSoundButton" aria-pressed="false" onclick="alternarSomAmbiente()" title="Reproduzir ou pausar a música"><span id="ambientSoundIcon" aria-hidden="true">▶</span></button>
+</div>
 </div>
 </header>
 <div aria-label="Navigation layout preview" class="navigation-preview">
@@ -5494,11 +5515,6 @@ function validarSenhaViaApi(senha) {
           </div>
         </section>
 
-        <section class="overview-records-grid">
-          ${criarCardResultadoExtremo(melhorResultado, "best")}
-          ${criarCardResultadoExtremo(piorResultado, "worst")}
-        </section>
-
         <section class="overview-stats-grid">
           ${criarCard(
             "Média de pulls por limitado",
@@ -5592,6 +5608,11 @@ function validarSenhaViaApi(senha) {
           </div>
         </section>
 
+        <section class="overview-records-grid">
+          ${criarCardResultadoExtremo(melhorResultado, "best")}
+          ${criarCardResultadoExtremo(piorResultado, "worst")}
+        </section>
+
         <div class="section-label">04 / Pull History</div>
 
         <section class="panel history-panel">
@@ -5671,7 +5692,6 @@ function validarSenhaViaApi(senha) {
           })}
           <div class="stat-card"><div class="stat-label">Taxa de vitória</div><div class="stat-value pink">${formatarNumero(s.taxaVitoria, 1)}%</div><div class="stat-description">Vitórias nos confrontos 75/25</div></div>
         </section>
-        <section class="overview-records-grid">${criarCardResultadoEngine(melhor, "best")}${criarCardResultadoEngine(pior, "worst")}</section>
         <section class="overview-stats-grid">
           ${criarCard("Média de pulls por limitado", formatarNumero(s.mediaPulls ?? (s.limitadosObtidos ? s.pullsGastos / s.limitadosObtidos : 0), 1), "Pulls gastos ÷ limitados obtidos")}
           ${criarCard("Pulls gastos", formatarNumero(s.pullsGastos), "Total de pulls registrados")}
@@ -5689,6 +5709,7 @@ function validarSenhaViaApi(senha) {
         <section class="secondary-grid"><div class="panel"><div class="panel-header"><div><div class="panel-title">Distribuição de resultados</div><div class="panel-subtitle">Resultados registrados no histórico</div></div><span class="mini-tag">75/25</span></div><div class="distribution">${criarDistribuicao("Vitórias", d.vitorias, pct(d.vitorias), "var(--green)", "green")}${criarDistribuicao("Derrotas", d.derrotas, pct(d.derrotas), "var(--red)", "red")}${criarDistribuicao("Garantidos", d.garantidos, pct(d.garantidos), "var(--blue)", "blue")}</div></div>
           <div class="panel"><div class="panel-header"><div><div class="panel-title">Streak records</div><div class="panel-subtitle">Maiores sequências registradas</div></div><span class="mini-tag">RECORDS</span></div><div class="streak-grid"><div class="streak-card"><div class="stat-label">Maior sequência de vitórias</div><div><div class="stat-value green">${formatarNumero(s.maiorSequenciaVitorias)}</div><div class="streak-description">Vitórias consecutivas</div></div></div><div class="streak-card"><div class="stat-label">Maior sequência de derrotas</div><div><div class="stat-value red">${formatarNumero(s.maiorSequenciaDerrotas)}</div><div class="streak-description">Derrotas consecutivas</div></div></div></div></div>
         </section>
+        <section class="overview-records-grid">${criarCardResultadoEngine(melhor, "best")}${criarCardResultadoEngine(pior, "worst")}</section>
 
         <div class="section-label">04 / Pull History</div>
         <section class="panel history-panel"><div class="panel-header"><div><div class="panel-title">Histórico de W-Engines</div><div class="panel-subtitle">Registros mais recentes primeiro</div></div><span class="mini-tag">${(dados.historico || []).length} RECORDS</span></div>
@@ -6360,6 +6381,8 @@ function verificarSenhaSunbringer() {
     let contextoSomAmbiente = null;
     let intervaloSomAmbiente = null;
     let indiceNotaAmbiente = 0;
+    let volumeSomAmbiente = 0.35;
+    let aguardandoInteracaoSom = false;
     const notasSomAmbiente = [261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23];
 
     function tocarNotaAmbiente() {
@@ -6370,7 +6393,7 @@ function verificarSenhaSunbringer() {
       oscilador.type = "sine";
       oscilador.frequency.setValueAtTime(notasSomAmbiente[indiceNotaAmbiente % notasSomAmbiente.length], agora);
       volume.gain.setValueAtTime(0.0001, agora);
-      volume.gain.exponentialRampToValueAtTime(0.055, agora + 0.045);
+      volume.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.055 * volumeSomAmbiente), agora + 0.045);
       volume.gain.exponentialRampToValueAtTime(0.0001, agora + 0.72);
       oscilador.connect(volume);
       volume.connect(contextoSomAmbiente.destination);
@@ -6379,31 +6402,78 @@ function verificarSenhaSunbringer() {
       indiceNotaAmbiente++;
     }
 
-    async function alternarSomAmbiente() {
+    function atualizarBotoesSomAmbiente(tocando) {
       const botao = document.getElementById("ambientSoundButton");
-      const rotulo = document.getElementById("ambientSoundLabel");
-      if (!botao || !rotulo) return;
+      const icone = document.getElementById("ambientSoundIcon");
+      if (!botao || !icone) return;
+      botao.setAttribute("aria-pressed", tocando ? "true" : "false");
+      botao.title = tocando ? "Pausar a música" : "Reproduzir a música";
+      botao.setAttribute("aria-label", tocando ? "Pausar música" : "Reproduzir música");
+      icone.textContent = tocando ? "Ⅱ" : "▶";
+    }
+
+    async function iniciarSomAmbiente() {
+      const AudioContextLocal = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextLocal) throw new Error("Áudio não suportado neste navegador.");
+      if (!contextoSomAmbiente) contextoSomAmbiente = new AudioContextLocal();
+      if (contextoSomAmbiente.state !== "running") await contextoSomAmbiente.resume();
+      if (contextoSomAmbiente.state !== "running") return false;
+      if (intervaloSomAmbiente) clearInterval(intervaloSomAmbiente);
+      indiceNotaAmbiente = 0;
+      tocarNotaAmbiente();
+      intervaloSomAmbiente = setInterval(tocarNotaAmbiente, 520);
+      atualizarBotoesSomAmbiente(true);
+      return true;
+    }
+
+    async function alternarSomAmbiente() {
       try {
         if (intervaloSomAmbiente) {
           clearInterval(intervaloSomAmbiente);
           intervaloSomAmbiente = null;
-          if (contextoSomAmbiente) await contextoSomAmbiente.suspend();
-          botao.setAttribute("aria-pressed", "false");
-          rotulo.textContent = "Som";
+          if (contextoSomAmbiente && contextoSomAmbiente.state === "running") await contextoSomAmbiente.suspend();
+          atualizarBotoesSomAmbiente(false);
           return;
         }
-        const AudioContextLocal = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextLocal) throw new Error("Áudio não suportado neste navegador.");
-        if (!contextoSomAmbiente) contextoSomAmbiente = new AudioContextLocal();
-        await contextoSomAmbiente.resume();
-        indiceNotaAmbiente = 0;
-        tocarNotaAmbiente();
-        intervaloSomAmbiente = setInterval(tocarNotaAmbiente, 520);
-        botao.setAttribute("aria-pressed", "true");
-        rotulo.textContent = "Pausar";
+        const iniciou = await iniciarSomAmbiente();
+        if (!iniciou) atualizarBotoesSomAmbiente(false);
       } catch (erro) {
         console.warn("Não foi possível iniciar o som de teste:", erro);
-        rotulo.textContent = "Indisponível";
+        atualizarBotoesSomAmbiente(false);
+      }
+    }
+
+    function alternarControleVolume() {
+      const painel = document.getElementById("ambientVolumePanel");
+      const botao = document.getElementById("ambientVolumeButton");
+      if (!painel || !botao) return;
+      const abrir = painel.hidden;
+      painel.hidden = !abrir;
+      botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+    }
+
+    function alterarVolumeSomAmbiente(valor) {
+      volumeSomAmbiente = Math.max(0, Math.min(1, Number(valor) / 100));
+      const botao = document.getElementById("ambientVolumeButton");
+      if (botao) botao.textContent = volumeSomAmbiente === 0 ? "🔇" : volumeSomAmbiente < 0.5 ? "🔉" : "🔊";
+    }
+
+    async function tentarReproducaoAutomatica() {
+      try {
+        const iniciou = await iniciarSomAmbiente();
+        if (iniciou) return;
+      } catch (erro) {
+        // O navegador pode bloquear áudio sem interação; nesse caso, tentamos no primeiro gesto do usuário.
+      }
+      if (!aguardandoInteracaoSom) {
+        aguardandoInteracaoSom = true;
+        const iniciarNoPrimeiroGesto = async (evento) => {
+          if (evento && evento.target && evento.target.closest && evento.target.closest("#ambientSoundButton")) return;
+          if (intervaloSomAmbiente) return;
+          try { await iniciarSomAmbiente(); } catch (erro) { /* Permanece disponível pelo botão de play. */ }
+        };
+        document.addEventListener("pointerdown", iniciarNoPrimeiroGesto, { once: true, passive: true });
+        document.addEventListener("keydown", iniciarNoPrimeiroGesto, { once: true });
       }
     }
 
@@ -6417,6 +6487,7 @@ function verificarSenhaSunbringer() {
 
     renderizarNavegacao();
     carregarPainel();
+    tentarReproducaoAutomatica();
   </script>
 </body>
 </html>
