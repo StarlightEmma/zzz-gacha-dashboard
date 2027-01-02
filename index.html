@@ -4893,6 +4893,67 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
   outline:none !important;
 }
 </style>
+
+<style id="v31-account-controls-final">
+/* Final account-control colors: scoped to the real dashboard layout and placed after all legacy styles. */
+#dashboardLayout:not(.secondary-view):not(.gallery-view) {
+  --theme-accent:#e78ab6 !important;
+  --theme-accent-2:#c96d98 !important;
+  --theme-soft:#e78ab62b !important;
+  --theme-border:#e78ab6a6 !important;
+  --theme-glow:#e78ab655 !important;
+}
+#dashboardLayout.secondary-view {
+  --theme-accent:#78b9e8 !important;
+  --theme-accent-2:#4f91c4 !important;
+  --theme-soft:#78b9e82b !important;
+  --theme-border:#78b9e8a6 !important;
+  --theme-glow:#78b9e855 !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle,
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:visited {
+  color:var(--theme-accent) !important;
+  border:1px solid var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+  box-shadow:none !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle.is-active,
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle[aria-pressed="true"] {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-accent) !important;
+  background:color-mix(in srgb,var(--theme-accent) 28%,#1c1d23) !important;
+  box-shadow:inset 0 0 0 1px var(--theme-border),0 0 10px var(--theme-glow) !important;
+}
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:hover,
+#dashboardLayout:not(.gallery-view) .performance-view-toolbar .performance-view-toggle:focus-visible {
+  color:#17171b !important;
+  border-color:var(--theme-accent) !important;
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px var(--theme-glow),0 0 16px var(--theme-glow) !important;
+  outline:none !important;
+}
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download {
+  color:var(--theme-accent) !important;
+  border:1px solid var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+  opacity:1 !important;
+}
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download:hover,
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download:focus-visible {
+  color:#17171b !important;
+  border-color:var(--theme-accent) !important;
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px var(--theme-glow),0 0 16px var(--theme-glow) !important;
+  outline:none !important;
+}
+#dashboardLayout:not(.gallery-view) #accountHeading .account-card-download:disabled {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+  opacity:.7 !important;
+}
+</style>
+
 </head>
 <body>
 <div class="dashboard">
@@ -5288,7 +5349,8 @@ const iconesPersonagens = {
 
       const fontes = [
         "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
-        "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+        "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+        "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"
       ];
 
       html2CanvasCarregamento = new Promise((resolve, reject) => {
@@ -5447,7 +5509,7 @@ const iconesPersonagens = {
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       } catch (erro) {
         console.error("Falha ao exportar o card da conta:", erro);
-        if (typeof mostrarToast === "function") mostrarToast("Não foi possível gerar a imagem. Verifique se a hospedagem permite carregar a biblioteca de captura e tente novamente.");
+        if (typeof mostrarToast === "function") mostrarToast("Falha no download: " + (erro && erro.message ? erro.message : "erro desconhecido") + ". Abra o Console (F12) para ver os detalhes.");
       } finally {
         if (botao) botao.disabled = estavaDesabilitado;
       }
