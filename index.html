@@ -4805,37 +4805,45 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       .account-card-download { top:9px; right:9px; width:32px; height:32px; }
     }
 
-/* v28 — hover claramente temático nos controles da conta e da visualização. */
-.dashboard .performance-view-toolbar .performance-view-toggle:hover,
-.dashboard .performance-view-toolbar .performance-view-toggle:focus-visible,
-.dashboard-layout .performance-view-toolbar .performance-view-toggle:hover,
-.dashboard-layout .performance-view-toolbar .performance-view-toggle:focus-visible {
-  color:var(--theme-accent) !important;
-  border-color:var(--theme-accent) !important;
-  background:color-mix(in srgb,var(--theme-accent) 24%,var(--panel)) !important;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--theme-accent) 24%,transparent),0 0 16px var(--theme-glow) !important;
+/* v29 — controles usam a cor de destaque da conta de forma visível. */
+.dashboard-layout .performance-view-toolbar .performance-view-toggle,
+.dashboard .performance-view-toolbar .performance-view-toggle {
+  background:var(--panel) !important;
+  color:var(--muted) !important;
+  border:1px solid var(--border) !important;
 }
-.dashboard .performance-view-toolbar .performance-view-toggle.is-active,
-.dashboard-layout .performance-view-toolbar .performance-view-toggle.is-active {
+.dashboard-layout .performance-view-toolbar .performance-view-toggle.is-active,
+.dashboard .performance-view-toolbar .performance-view-toggle.is-active {
   color:var(--theme-accent) !important;
   border-color:var(--theme-accent) !important;
-  background:color-mix(in srgb,var(--theme-accent) 17%,var(--panel)) !important;
+  background:color-mix(in srgb,var(--theme-accent) 22%,var(--panel)) !important;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--theme-accent) 35%,transparent) !important;
 }
-.dashboard .performance-view-toolbar .performance-view-toggle.is-active:hover,
-.dashboard .performance-view-toolbar .performance-view-toggle.is-active:focus-visible,
-.dashboard-layout .performance-view-toolbar .performance-view-toggle.is-active:hover,
-.dashboard-layout .performance-view-toolbar .performance-view-toggle.is-active:focus-visible {
-  background:color-mix(in srgb,var(--theme-accent) 24%,var(--panel)) !important;
-}
-.dashboard .account-card-download:hover,
-.dashboard .account-card-download:focus-visible,
-.dashboard-layout .account-card-download:hover,
-.dashboard-layout .account-card-download:focus-visible {
-  color:var(--theme-accent) !important;
+.dashboard-layout .performance-view-toolbar .performance-view-toggle:hover,
+.dashboard-layout .performance-view-toolbar .performance-view-toggle:focus-visible,
+.dashboard .performance-view-toolbar .performance-view-toggle:hover,
+.dashboard .performance-view-toolbar .performance-view-toggle:focus-visible {
+  color:#17171b !important;
   border-color:var(--theme-accent) !important;
-  background:color-mix(in srgb,var(--theme-accent) 27%,var(--panel)) !important;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--theme-accent) 28%,transparent),0 0 16px var(--theme-glow) !important;
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 24%,transparent),0 0 16px var(--theme-glow) !important;
+  outline:none !important;
+}
+.dashboard-layout .account-card-download,
+.dashboard .account-card-download {
+  color:var(--theme-accent) !important;
+  border-color:var(--theme-border) !important;
+  background:var(--theme-soft) !important;
+}
+.dashboard-layout .account-card-download:hover,
+.dashboard-layout .account-card-download:focus-visible,
+.dashboard .account-card-download:hover,
+.dashboard .account-card-download:focus-visible {
+  color:#17171b !important;
+  border-color:var(--theme-accent) !important;
+  background:var(--theme-accent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 24%,transparent),0 0 16px var(--theme-glow) !important;
+  outline:none !important;
 }
 </style>
 </head>
@@ -4924,7 +4932,6 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
 <div class="sunbringer-overlay-counter" id="sunbringerCounter"></div>
 </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
 <script>
     /* CONFIGURAÇÕES */
 
@@ -5231,32 +5238,54 @@ const iconesPersonagens = {
     function carregarHtml2Canvas() {
       if (typeof window.html2canvas === "function") return Promise.resolve(window.html2canvas);
       if (html2CanvasCarregamento) return html2CanvasCarregamento;
+
       const fontes = [
         "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
         "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
       ];
+
       html2CanvasCarregamento = new Promise((resolve, reject) => {
         let indice = 0;
         const tentar = () => {
           if (typeof window.html2canvas === "function") return resolve(window.html2canvas);
-          if (indice >= fontes.length) return reject(new Error("Não foi possível carregar a biblioteca de captura."));
+          if (indice >= fontes.length) {
+            reject(new Error("A biblioteca de captura não pôde ser carregada. A hospedagem pode estar bloqueando scripts externos."));
+            return;
+          }
+
           const script = document.createElement("script");
+          let finalizado = false;
+          const concluir = (sucesso) => {
+            if (finalizado) return;
+            finalizado = true;
+            window.clearTimeout(temporizador);
+            if (sucesso && typeof window.html2canvas === "function") resolve(window.html2canvas);
+            else {
+              script.remove();
+              tentar();
+            }
+          };
+          const temporizador = window.setTimeout(() => concluir(false), 12000);
           script.src = fontes[indice++];
           script.async = true;
-          script.onload = () => typeof window.html2canvas === "function"
-            ? resolve(window.html2canvas)
-            : tentar();
-          script.onerror = tentar;
+          script.onload = () => concluir(typeof window.html2canvas === "function");
+          script.onerror = () => concluir(false);
           document.head.appendChild(script);
         };
         tentar();
-      }).catch(erro => { html2CanvasCarregamento = null; throw erro; });
+      }).catch(erro => {
+        html2CanvasCarregamento = null;
+        throw erro;
+      });
       return html2CanvasCarregamento;
     }
 
     async function baixarCardContaComoImagem() {
       const heading = document.getElementById("accountHeading");
-      if (!heading || !heading.isConnected || heading.hidden || heading.style.display === "none") return;
+      if (!heading || !heading.isConnected || heading.hidden || getComputedStyle(heading).display === "none") {
+        if (typeof mostrarToast === "function") mostrarToast("O card da conta não está visível para exportação.");
+        return;
+      }
 
       const botao = heading.querySelector(".account-card-download");
       const estavaDesabilitado = botao ? botao.disabled : false;
@@ -5308,11 +5337,13 @@ const iconesPersonagens = {
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       } catch (erro) {
         console.error("Falha ao exportar o card da conta:", erro);
-        if (typeof mostrarToast === "function") mostrarToast("Falha ao exportar o card. Verifique a conexão e tente novamente.");
+        if (typeof mostrarToast === "function") mostrarToast("Não foi possível gerar a imagem. Verifique se a hospedagem permite carregar a biblioteca de captura e tente novamente.");
       } finally {
         if (botao) botao.disabled = estavaDesabilitado;
       }
     }
+
+    window.baixarCardContaComoImagem = baixarCardContaComoImagem;
 
     function renderizarContaAtual() {
       const perfil = dadosDashboardAtual?.[contaAtual]?.perfil || {};
