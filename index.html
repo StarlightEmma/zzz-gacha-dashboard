@@ -4703,6 +4703,46 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
           linear-gradient(0deg,#141d27dd 0%,transparent 70%) !important;
       }
     }
+
+
+    /* v23: estados do botão de UID consistentes, usando apenas o acento da conta ativa. */
+    .dashboard-layout:not(.secondary-view):not(.gallery-view) {
+      --uid-copy-accent:#e9a5c2;
+      --uid-copy-soft:#e9a5c218;
+    }
+    .dashboard-layout.secondary-view {
+      --uid-copy-accent:#9bc8ee;
+      --uid-copy-soft:#9bc8ee18;
+    }
+    .dashboard-layout .uid-copy-button {
+      color:#aaa3b2 !important;
+      border-color:#ffffff28 !important;
+      background:#10111455 !important;
+      transition:color .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+    }
+    .dashboard-layout .uid-copy-button:hover,
+    .dashboard-layout .uid-copy-button:focus-visible,
+    .dashboard-layout .uid-copy-button:active {
+      color:var(--uid-copy-accent) !important;
+      border-color:var(--uid-copy-accent) !important;
+      background:var(--uid-copy-soft) !important;
+      box-shadow:0 0 0 2px var(--uid-copy-soft);
+      outline:none;
+    }
+    .dashboard-layout .uid-copy-button.copied,
+    .dashboard-layout .uid-copy-button.copied:hover,
+    .dashboard-layout .uid-copy-button.copied:focus-visible {
+      color:#86d6a3 !important;
+      border-color:#86d6a3 !important;
+      background:#86d6a318 !important;
+      box-shadow:0 0 0 2px #86d6a318;
+    }
+    /* A Gallery é uma página independente: não exibe o cabeçalho/cartão da conta. */
+    .dashboard-layout.gallery-view #accountHeading,
+    .dashboard.gallery-view #accountHeading {
+      display:none !important;
+    }
+
 </style>
 </head>
 <body>
@@ -5681,7 +5721,7 @@ function validarSenhaViaApi(senha) {
     }
 
     function criarComparacao(diferenca, comparacao) {
-      if (diferenca === null || diferenca === undefined) return "—";
+      if (diferenca === null || diferenca === undefined || diferenca === "") return "";
 
       const valor = Math.abs(Number(diferenca));
 
