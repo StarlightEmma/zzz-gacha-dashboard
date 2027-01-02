@@ -4302,12 +4302,11 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
   color:#e6a0a5 !important;
 }
 
-    /* v14 — banners mais visíveis e estatísticas alinhadas em uma grade uniforme. */
+    /* v15 — restaura a composição de banner da v13, mantendo as estatísticas alinhadas da v14. */
     .account-heading {
       align-items:flex-start !important;
       min-height:178px;
       padding:20px 24px !important;
-      isolation:isolate;
       background:linear-gradient(105deg,#242329 0%,#202127 54%,#1b1d23 100%) !important;
     }
     .account-heading-banner {
@@ -4316,30 +4315,29 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       inset:0;
       overflow:hidden;
       pointer-events:none;
-      opacity:1;
+      opacity:.9;
     }
     .account-heading-banner img {
       position:absolute;
-      top:-18%;
-      right:1%;
-      width:min(62%,560px);
-      height:138%;
-      object-fit:contain;
-      object-position:center bottom;
-      filter:blur(1.2px) saturate(.94);
-      opacity:.76;
-      transform:scale(1.04);
+      inset:-24% -2% -30% auto;
+      width:min(54%,520px);
+      height:155%;
+      object-fit:cover;
+      object-position:center 28%;
+      filter:blur(7px) saturate(.82);
+      opacity:.48;
+      transform:scale(1.08);
     }
     .account-heading-banner::after {
       content:"";
       position:absolute;
       inset:0;
-      background:linear-gradient(90deg,#1c1d22 0%,#1c1d22ed 27%,#1c1d22a8 48%,#1c1d2240 72%,#1c1d2260 100%),
-                 linear-gradient(0deg,#17181d88 0%,transparent 46%,#17181d22 100%);
+      background:linear-gradient(90deg,#1c1d22 0%,#1c1d22e8 30%,#1c1d2288 58%,#1c1d22b8 100%),
+                 linear-gradient(0deg,#17181d 0%,transparent 60%,#17181d55 100%);
     }
     .dashboard-layout.secondary-view .account-heading-banner::after {
-      background:linear-gradient(90deg,#1b2027 0%,#1b2027ed 27%,#1b2027a8 48%,#1b202740 72%,#1b202760 100%),
-                 linear-gradient(0deg,#171c2288 0%,transparent 46%,#171c2222 100%);
+      background:linear-gradient(90deg,#1b2027 0%,#1b2027e8 30%,#1b202788 58%,#1b2027b8 100%),
+                 linear-gradient(0deg,#171c22 0%,transparent 60%,#171c2255 100%);
     }
     .account-heading-main {
       display:flex;
@@ -4391,9 +4389,7 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       .account-heading { min-height:0; }
       .account-heading-stats { width:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
       .account-heading-stat { min-width:0; }
-      .account-heading-banner img { right:-8%; width:78%; height:125%; opacity:.66; }
-      .account-heading-banner::after { background:linear-gradient(90deg,#1c1d22 0%,#1c1d22e8 36%,#1c1d2266 72%,#1c1d2244 100%); }
-      .dashboard-layout.secondary-view .account-heading-banner::after { background:linear-gradient(90deg,#1b2027 0%,#1b2027e8 36%,#1b202766 72%,#1b202744 100%); }
+      .account-heading-banner img { width:75%; opacity:.38; }
     }
 </style>
 </head>
