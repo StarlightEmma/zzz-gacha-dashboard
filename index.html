@@ -5918,36 +5918,41 @@ const iconesPersonagens = {
       if (agora - ultimoCliqueSonoro < .055) return;
       ultimoCliqueSonoro = agora;
 
-      // Clique tátil mais presente, mas ainda curto e discreto.
+      // Toque suave e arredondado, com um brilho curto e discreto.
       const master = ctx.createGain();
       master.gain.setValueAtTime(.0001, agora);
-      master.gain.exponentialRampToValueAtTime(.48, agora + .006);
-      master.gain.exponentialRampToValueAtTime(.0001, agora + .16);
+      master.gain.exponentialRampToValueAtTime(.20, agora + .008);
+      master.gain.exponentialRampToValueAtTime(.0001, agora + .105);
       master.connect(ctx.destination);
 
-      const body = ctx.createOscillator();
-      const bodyGain = ctx.createGain();
-      const bodyFilter = ctx.createBiquadFilter();
-      body.type = "triangle";
-      body.frequency.setValueAtTime(390, agora);
-      body.frequency.exponentialRampToValueAtTime(230, agora + .105);
-      bodyFilter.type = "lowpass"; bodyFilter.frequency.setValueAtTime(1150, agora);
-      bodyGain.gain.setValueAtTime(.0001, agora);
-      bodyGain.gain.exponentialRampToValueAtTime(.42, agora + .008);
-      bodyGain.gain.exponentialRampToValueAtTime(.0001, agora + .13);
-      body.connect(bodyFilter); bodyFilter.connect(bodyGain); bodyGain.connect(master);
-      body.start(agora); body.stop(agora + .14);
+      const corpo = ctx.createOscillator();
+      const corpoGain = ctx.createGain();
+      const filtro = ctx.createBiquadFilter();
+      corpo.type = "sine";
+      corpo.frequency.setValueAtTime(620, agora);
+      corpo.frequency.exponentialRampToValueAtTime(470, agora + .085);
+      filtro.type = "lowpass";
+      filtro.frequency.setValueAtTime(1500, agora);
+      corpoGain.gain.setValueAtTime(.0001, agora);
+      corpoGain.gain.exponentialRampToValueAtTime(.34, agora + .006);
+      corpoGain.gain.exponentialRampToValueAtTime(.0001, agora + .095);
+      corpo.connect(filtro);
+      filtro.connect(corpoGain);
+      corpoGain.connect(master);
+      corpo.start(agora);
+      corpo.stop(agora + .10);
 
-      const accent = ctx.createOscillator();
-      const accentGain = ctx.createGain();
-      accent.type = "sine";
-      accent.frequency.setValueAtTime(880, agora + .008);
-      accent.frequency.exponentialRampToValueAtTime(620, agora + .10);
-      accentGain.gain.setValueAtTime(.0001, agora + .008);
-      accentGain.gain.exponentialRampToValueAtTime(.13, agora + .018);
-      accentGain.gain.exponentialRampToValueAtTime(.0001, agora + .12);
-      accent.connect(accentGain); accentGain.connect(master);
-      accent.start(agora + .008); accent.stop(agora + .13);
+      const brilho = ctx.createOscillator();
+      const brilhoGain = ctx.createGain();
+      brilho.type = "sine";
+      brilho.frequency.setValueAtTime(1046.5, agora + .006);
+      brilhoGain.gain.setValueAtTime(.0001, agora + .006);
+      brilhoGain.gain.exponentialRampToValueAtTime(.075, agora + .014);
+      brilhoGain.gain.exponentialRampToValueAtTime(.0001, agora + .075);
+      brilho.connect(brilhoGain);
+      brilhoGain.connect(master);
+      brilho.start(agora + .006);
+      brilho.stop(agora + .08);
     }
 
     document.addEventListener("click", event => {
