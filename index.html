@@ -809,7 +809,7 @@
     }
     .chart-panel > .panel-header { align-items:center; flex-direction:row; justify-content:space-between; gap:12px; }
     .performance-header-actions { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex-wrap:wrap; width:100%; }
-    /* v26 — controles integrados ao padrão de botões do dashboard. */
+    /* v27 — hover dos controles acompanha a cor de destaque da página ativa. */
     .performance-view-toolbar {
       display:inline-flex;
       align-items:center;
@@ -835,8 +835,9 @@
     .performance-view-toolbar .performance-view-toggle:hover,
     .performance-view-toolbar .performance-view-toggle:focus-visible {
       color:var(--theme-accent, var(--pink));
-      border-color:var(--theme-border, var(--border));
-      background:var(--theme-soft, #ffffff0b);
+      border-color:var(--theme-accent, var(--pink));
+      background:color-mix(in srgb,var(--theme-accent, var(--pink)) 12%,var(--panel));
+      box-shadow:0 0 14px var(--theme-glow, transparent);
       outline:none;
     }
     .performance-view-toolbar .performance-view-toggle.is-active,
@@ -4792,9 +4793,10 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
       backdrop-filter:blur(8px);
     }
     .account-card-download:hover,.account-card-download:focus-visible {
-      background:var(--theme-soft, #e9a5c225);
+      background:color-mix(in srgb,var(--theme-accent, var(--pink)) 12%,var(--panel));
       color:var(--theme-accent, var(--pink));
       border-color:var(--theme-accent, var(--pink));
+      box-shadow:0 0 14px var(--theme-glow, transparent);
       outline:none; transform:translateY(-1px);
     }
     .account-card-download:disabled { opacity:.55; cursor:wait; transform:none; }
