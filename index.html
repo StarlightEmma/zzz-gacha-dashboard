@@ -4491,6 +4491,46 @@ body.gallery-view:has(.sunbringer-gallery.private-active) .topbar h1 .pink {
     }
 
 
+    /* v21 — restaura as artes Miyabi/Astra e a composição lateral original dos banners. */
+    .dashboard-layout .account-heading-banner img {
+      top:-12% !important;
+      right:2% !important;
+      left:auto !important;
+      width:min(48%,470px) !important;
+      height:126% !important;
+      object-fit:contain !important;
+      object-position:center bottom !important;
+      opacity:.9 !important;
+      filter:drop-shadow(0 8px 18px #0009) !important;
+      transform:none !important;
+    }
+    @media (max-width:700px) {
+      .dashboard-layout .account-heading-banner img {
+        top:-7% !important;
+        right:-4% !important;
+        width:58% !important;
+        height:115% !important;
+        object-fit:contain !important;
+        opacity:.72 !important;
+      }
+    }
+
+    /* A conta secundária mantém o azul em todo o histórico de personagens. */
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-button:hover,
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-button:focus-visible {
+      color:#9bc8ee !important;
+      border-color:#9bc8ee88 !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .filter-button.active {
+      color:#9bc8ee !important;
+      background:#9bc8ee18 !important;
+      border-color:#9bc8ee66 !important;
+    }
+    .dashboard-layout.secondary-view #conteudo .history-panel .history-avatar {
+      border-color:#9bc8ee66 !important;
+      color:#9bc8ee !important;
+    }
+
     /* v18 — aproxima a arte dos personagens e uniformiza o alinhamento do Overview. */
     .dashboard-layout .account-heading-banner img {
       inset:0 !important; top:0 !important; right:0 !important; width:100% !important;
@@ -4945,8 +4985,8 @@ const iconesPersonagens = {
         const totalBuscas = Number(resumo.signalSearches || 0);
         const totalSRanks = Number(resumo.sRankSignals || 0);
         const bannerPersonagem = secundaria
-          ? "https://cdn.prydwen.gg/images/zenless-zone-zero/characters/remielle_full.webp"
-          : "https://i.gachabase.net/EYmENBuHcerI7PCnpvo5Yflh8MBPJwQPx6C79KmH5KQ/q%3A50/f%3Awebp/plain/zzz/assets/8000849831ef282230a0403845820fae.png";
+          ? "https://pack.skowt.cc/asset/01a11fb6-6221-779e-991b-bb5fe2a288dd-preview.webp"
+          : "https://pack.skowt.cc/asset/01983921-64e3-7060-8a6a-6b02e127ac67-preview.webp";
         heading.innerHTML = `<div class="account-heading-banner" aria-hidden="true"><img src="${bannerPersonagem}" alt="" loading="eager"></div><div class="account-heading-main"><div class="account-heading-label">${rotuloConta(contaAtual)} <span style="opacity:.48">/ ${secundaria ? "FIELD ARCHIVE" : "PRIMARY ARCHIVE"}</span></div><div class="account-heading-name">${escaparHTML(nomePerfil)}</div><div class="account-heading-uid"><span>UID · ${escaparHTML(uid || "Not provided")}</span>${uid ? `<button class="uid-copy-button" type="button" onclick="copiarUIDConta('${escaparHTML(uid)}', this)" title="Copy UID" aria-label="Copy account UID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>` : ""}</div><div class="account-heading-stats"><div class="account-heading-stat"><div class="account-heading-stat-label">N° de buscas de sinais</div><div class="account-heading-stat-value">${formatarNumero(totalBuscas)}</div></div><div class="account-heading-stat"><div class="account-heading-stat-label">Sinal de classe S</div><div class="account-heading-stat-value">${formatarNumero(totalSRanks)}</div></div></div></div>`;
       }
       chars.style.display = !isGallery && paginaDashboardAtual === "characters" ? "" : "none";
